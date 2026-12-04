@@ -1,0 +1,25 @@
+# Ablação EXPLORATÓRIA do sistema A: entrada 128x128 (um fator: preprocess.height/width).
+# Especificação: docs/registros/spec_ml_adicoes.md, seção 5; uso, leitura e comandos: docs/ablacoes.md.
+#
+# Mesma porta do pré-processamento do notebook (cinza, redimensionamento com a proporção preservada,
+# preenchimento centralizado com 255), só que até 128x128 em vez de 150x150. A CNN da prova de conceito tem
+# sete MaxPooling 2x2: 128 = 2^7 é o menor lado aceito, e a saída do último bloco continua 1x1 (mesmo
+# número de parâmetros do principal). Roda SÓ no fold 0, com a mesma semente do fold e as mesmas regras de
+# seleção; tudo o mais é igual ao perfil completo (inclusive o aumento de dados, aplicado sobre 128x128).
+#
+# Cache próprio: artifacts/full/cache/<subconjunto>_128x128_pad255.{npy,json} (o nome do cache traz o
+# tamanho; o de 150x150 do principal não é tocado). Gere-o ANTES do treino (ver docs/ablacoes.md):
+#   python -m irisauth.data.preprocess --config configs/variants/entrada_128.yaml --datasets thousand interval lamp
+# O embedder lê o tamanho de model_meta.json (preprocess) e a latência redimensiona a imagem bruta para 128x128.
+# Não altera o tratamento principal: o teste de não inferioridade continua sendo cnn x openiris.
+# Saídas: artifacts/full/e1_variantes/entrada_128/fold0/ e results/full/e1_variantes/entrada_128/.
+#
+# Valor fixado ANTES de qualquer escore de teste (nada é ajustado olhando o teste).
+_base_: ../full.yaml
+
+variant: entrada_128
+
+preprocess:
+  height: 128
+  width: 128
+  pad_value: 255     # = o do principal (explícito para o nome do cache)

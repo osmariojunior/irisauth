@@ -1,0 +1,56 @@
+# Variante EXPLORATÓRIA do sistema A: ResNet50 pré-treinada na ImageNet + a mesma cabeça ArcFace.
+# Especificação: docs/registros/spec_ml_adicoes.md, seção 2; uso e regras: docs/variantes.md.
+#
+# Não altera o tratamento principal: o teste de não inferioridade continua sendo cnn x openiris.
+# Reutiliza partições, pares e escores do open-iris do perfil completo; só o treino do sistema A muda.
+# Saídas: artifacts/full/e1_variantes/resnet50/fold<K>/ e results/full/e1_variantes/resnet50/.
+#
+# Todos os valores abaixo foram fixados ANTES de qualquer escore de teste (nada é ajustado olhando o teste).
+_base_: ../full.yaml
+
+variant: resnet50
+
+model:
+  backbone: resnet50
+  # Entrada: a MESMA do principal (150x150x1, preenchimento 255, mesmo cache e mesmo aumento de dados).
+  # Dentro do grafo: canal repetido 3 vezes e pré-processamento "caffe" da ImageNet (médias BGR sobre
+  # 0-255, o de keras.applications.resnet50.preprocess_input). Mantém dados e entrada idênticos aos do
+  # principal, mas o braço muda vários fatores juntos (backbone pré-treinado, capacidade, cabeça, receita de
+  # ajuste fino): NÃO isola o efeito do pré-treino (ver docs/variantes.md 4.1). Resolução maior: trabalho futuro.
+  # Cabeça: GlobalAveragePooling -> BN -> Dropout(head_dropout) -> Dense(128, linear) -> BN(scale=False),
+  # o bloco BN-Dropout-FC-BN de Deng et al. (2019); depois L2 e a mesma camada ArcFace.
+  embedding_dim: 128
+  embedding_activation: linear
+  head_dropout: 0.4
+  # bn_momentum (BNs da cabeça) herda o do perfil (0,99); os BNs internos da ResNet50 usam o da ImageNet.
+  # activation, gaussian_noise e dropout_rates (herdados) só valem para a CNN da prova de conceito.
+  pretrained:
+    weights: imagenet
+    # Arquivo já presente na máquina; o código confere tamanho e SHA-256 antes de treinar e NÃO baixa nada.
+    file: ~/.keras/models/resnet50_weights_tf_dim_ordering_tf_kernels_notop.h5
+    bytes: 94765736
+    sha256: 66c8b43daff3fcc15bc4f30e3d2a167e21a14d9c9598a5394e5516471f4af504
+
+train:
+  # Ajuste fino em duas fases, fixadas a priori:
+  #   (1) épocas 1 a 3: backbone congelado (BatchNorm da ResNet em modo de inferência), Adam 1e-3, margem 0;
+  #   (2) da época 4 em diante: tudo destravado, Adam 1e-4 (otimizador novo), rampa de margem de 10 épocas
+  #       (épocas 4 a 13: 0; 0,05; ...; 0,45) até 0,5 (da época 14 em diante).
+  # Seleção do modelo, redução da taxa e parada antecipada: as mesmas regras do principal (EER de validação
+  # em conjunto aberto, só épocas de margem cheia, W = 3 + 10 = 13). Lote 32; no máximo 60 épocas.
+  batch_size: 32
+  epochs: 60
+  learning_rate: 0.0001
+  frozen_backbone:
+    epochs: 3
+    learning_rate: 0.001
+
+arcface:
+  scale: 30.0
+  margin: 0.5
+  margin_start: 0.0
+  margin_hold_epochs: 3       # = as épocas do backbone congelado (margem 0)
+  margin_warmup_epochs: 10
+
+runtime:
+  mixed_precision: false

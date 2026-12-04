@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "irisauth"
+version = "0.1.0"
+description = "Autenticação por íris sem segmentação, com templates canceláveis e registro de estado e revogação em blockchain."
+license = {text = "Apache-2.0"}
+readme = "README.md"
+requires-python = ">=3.10"
+# As dependências ficam em requirements/main.txt (versões fixadas); o pacote é
+# instalado em modo editável sem dependências extras: pip install -e . --no-deps
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

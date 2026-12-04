@@ -1,0 +1,373 @@
+# Configuração base da etapa experimental (valores do perfil completo).
+# Os perfis configs/smoke.yaml e configs/full.yaml declaram `_base_: base.yaml`
+# e sobrepõem apenas o que muda. Todos os caminhos de `paths` são relativos à
+# raiz do projeto e viram Paths absolutos em irisauth.config.load_config.
+#
+# Cada agente/módulo pode ACRESCENTAR chaves à sua própria seção (model, train,
+# arcface, e1, e2, e3, chain, app, baseline...). Não use como chave nomes de
+# métodos de dict (items, keys, values, get, copy, update, pop, clear).
+
+profile: base
+
+paths:
+  raw: data/raw              # CASIA-IrisV4 (ver data/README.md); um diretório por subconjunto
+  manifests: data/manifests  # <dataset>.csv + <dataset>_summary.json
+  splits: data/splits        # thousand_fold<K>.json (K = 0..n_folds-1) + thousand_folds.json (derivado)
+  pairs: data/pairs          # <nome>.npz
+  artifacts: artifacts/full  # modelos, embeddings, iris codes, caches
+  results: results/full      # tabelas, figuras e relatórios
+
+# Nome do diretório de cada subconjunto dentro de paths.raw.
+datasets:
+  thousand: CASIA-Iris-Thousand
+  interval: CASIA-Iris-Interval
+  lamp: CASIA-Iris-Lamp
+  syn: CASIA-Iris-Syn
+
+# Variante do sistema A (treino alternativo que reutiliza partições, pares e avaliação do E1).
+# null = tratamento principal. Um arquivo de variante declara `_base_` apontando para o perfil e
+# `variant: <nome>` ([a-z0-9_]+); as saídas do sistema A passam então a
+# <artifacts>/e1_variantes/<nome>/fold<K>/ e <results>/e1_variantes/<nome>/ (irisauth.data.layout).
+variant: null
+
+protocol:
+  # Validação cruzada 5-fold por INDIVÍDUO no CASIA-Iris-Thousand. A repetição do experimento é o
+  # FOLD (inteiro de 0 a n_folds - 1), em nomes de arquivos, diretórios, colunas e opções.
+  # Construção exata (irisauth.data.splits.make_folds; não alterar: mudar qualquer linha regenera
+  # partições e pares e obriga a retreinar todos os folds):
+  #   ordered = sorted(subjects)                                   # ids como texto, ordem lexicográfica
+  #   perm    = np.random.default_rng(partition_seed).permutation(len(ordered))
+  #   blocks  = np.array_split(perm, n_folds)
+  #   test_k  = sorted(ordered[i] for i in blocks[k])
+  #   dev_k   = sorted(ordered[i] for j in range(n_folds) if j != k for i in blocks[j])
+  #   pick    = np.random.default_rng([partition_seed, 1, k]).permutation(len(dev_k))[:n_val]
+  #   val_k   = sorted(dev_k[i] for i in pick)
+  #   train_k = sorted(set(dev_k) - set(val_k))
+  # Perfil completo: 1.000 indivíduos -> por fold 200 de teste (cada indivíduo é teste em exatamente
+  # um fold), 80 de validação (seleção de modelo) e 720 de treino.
+  cv:
+    dataset: thousand
+    n_folds: 5              # blocos de indivíduos; cada bloco é teste uma vez
+    partition_seed: 20261215
+    val_subjects: 80        # retirados do desenvolvimento (os outros 4 blocos) de cada fold
+  # Folds a executar (subconjunto só para depuração). Os arquivos de partição são sempre gerados
+  # para TODOS os n_folds; os conjuntos de pares do Thousand, só para os folds listados aqui.
+  folds: [0, 1, 2, 3, 4]
+  # Semente dos geradores aleatórios de cada fold (inicialização do modelo, embaralhamento, aumento
+  # de dados, sorteios por repetição): o fold k usa fold_seeds[k]. São as cinco sementes do roteiro
+  # (seção 4.3). O índice do fold NUNCA é usado como semente; por isso os valores diferem dos índices.
+  fold_seeds: [11, 23, 37, 53, 71]
+  # Impostores: apenas entre INDIVÍDUOS diferentes (olho esquerdo x direito do
+  # mesmo indivíduo é excluído).
+  impostor_rule: exclude_same_subject
+  # Pares de arquivos idênticos: todo par cujas duas imagens têm o mesmo content_sha256 (coluna do
+  # manifesto) é EXCLUÍDO dos conjuntos de pares, genuíno ou impostor (regra fixa no código:
+  # identical_rule = exclude_same_content_hash). No treino as duplicatas permanecem. Pares genuínos
+  # quase idênticos (quadros consecutivos) são mantidos na validação e no teste.
+  #
+  # Semente fixa da amostragem de pares impostores (independe do fold e das sementes dos folds).
+  pair_sampling_seed: 20261215
+  # Máximo de pares impostores por conjunto de pares (null = todos).
+  max_impostor_pairs:
+    thousand_test: null     # todos (~7,96 milhões com 200 indivíduos x 2 olhos x 10 imagens)
+    thousand_val: null      # todos (~1,26 milhão)
+    interval_all: 2000000   # amostra sem reposição
+    lamp_all: 2000000       # amostra sem reposição
+
+# Pré-processamento exatamente como no notebook da prova de conceito.
+# OBS.: o texto do roteiro (seção 6) menciona 128x128, mas o notebook usa 150x150.
+# Para trocar, basta alterar height/width aqui (ou no perfil).
+preprocess:
+  height: 150
+  width: 150
+  pad_value: 255
+
+# Ambiente de execução (ver docs/ambiente.md para o benchmark que embasa a decisão).
+# Da seção runtime, só mixed_precision entra na impressão digital do treino (altera o resultado
+# numérico); device e num_workers não entram (o dispositivo fica registrado em model_meta.json).
+runtime:
+  device: auto            # auto | gpu | cpu  (a variável IRISAUTH_DEVICE tem precedência)
+  mixed_precision: false  # funciona na GPU Metal, mas ficou mais lenta que float32 no benchmark
+  num_workers: 8          # threads para decodificar/pré-processar imagens (índice e cache; o treino usa 1 thread auxiliar)
+
+# ---- Seções dos módulos (valores iniciais; cada agente estende a sua) ----
+
+# IMPRESSÃO DIGITAL DO TREINO (irisauth.models.train.training_fingerprint_payload). As seções model,
+# train (menos epochs, log_every_steps e eval_batch_size), arcface, preprocess e runtime.mixed_precision,
+# mais o fold, a semente do fold, protocol.cv, a variante e os hashes de conteúdo da partição, das
+# linhas de treino/validação do manifesto e dos pares de validação, definem o modelo. Mudar qualquer
+# um deles com um modelo pronto ou um checkpoint no disco faz o treino RECUSAR (listando as chaves
+# que mudaram) em vez de reaproveitar ou retomar; as saídas são restaurar o valor ou treinar de novo
+# com --force (a tentativa anterior vai para <fold>/tentativas/). As demais seções (e1, e2, e3,
+# chain, app, baseline) podem ganhar chaves sem invalidar modelos treinados.
+
+model:            # sistema A: CNN da prova de conceito + cabeça ArcFace
+  backbone: poc_cnn
+  embedding_dim: 128      # camada Dense1 do notebook vira o embedding (L2-normalizado)
+  activation: leaky_relu  # ativação das convoluções (string do Keras, inclinação 0,2 como no notebook)
+  embedding_activation: leaky_relu   # ativação da Dense1 (notebook: leaky_relu; "linear" = sem ativação)
+  bn_momentum: 0.99       # padrão do Keras (como no notebook)
+  gaussian_noise: 0.1     # desvio padrão do GaussianNoise após o bloco 1 (notebook: 0.1; 0 desliga)
+  dropout_rates: [0.1, 0.1, 0.25, 0.25, 0.25, 0.45, 0.5]   # um por bloco convolucional (notebook)
+
+train:
+  # Ponto de partida: hiperparâmetros do notebook (Adam 1e-3, lote 32, até 100 épocas,
+  # ReduceLROnPlateau e EarlyStopping). O critério monitorado deixa de ser val_loss e
+  # passa a ser a EER de validação em conjunto aberto (pares thousand_val_fold<K>, do fold treinado).
+  #
+  # Regra de seleção e de paciência (irisauth.models.train.epoch_bookkeeping), com
+  # W = arcface.margin_hold_epochs + arcface.margin_warmup_epochs (10 aqui):
+  #   * o modelo do fold é a época de MARGEM CHEIA (época > W) com a menor EER de validação;
+  #   * a redução da taxa de aprendizado e a parada antecipada contam só épocas de margem cheia: as
+  #     referências e os contadores são zerados no início da época W + 1. Primeira redução possível
+  #     após a época W + 1 + reduce_lr_patience (18); primeira parada possível na época
+  #     W + 1 + early_stopping_patience (21);
+  #   * o melhor modelo do aquecimento fica em warmup_best.keras (análise de sensibilidade declarada);
+  #   * um treino que termina antes da época W + 1 fica com o melhor do aquecimento
+  #     (model_meta.json: selected_during_warmup = true).
+  batch_size: 32
+  # Limite de épocas. Não entra na impressão digital, mas um modelo que terminou pelo limite
+  # (stop_reason = max_epochs) só é reaproveitado com o MESMO limite. Para pausar um treino,
+  # interrompa o processo e repita o comando; um limite menor (--epochs) FINALIZA o treino.
+  epochs: 100
+  learning_rate: 0.001
+  optimizer: adam
+  weight_decay: 0.0             # 0 = sem decaimento de pesos (como no notebook)
+  clipnorm: null                # norma máxima do gradiente por variável (null = sem corte)
+  early_stopping_patience: 10   # épocas de margem cheia sem melhora da EER de validação
+  early_stopping_min_delta: 0.0 # 0: qualquer melhora, mesmo abaixo da resolução da EER (1/nº de pares genuínos), zera o contador
+  reduce_lr_patience: 7         # épocas de margem cheia sem melhora maior que reduce_lr_min_delta
+  reduce_lr_factor: 0.1
+  reduce_lr_min_delta: 0.0001   # "epsilon" do ReduceLROnPlateau do notebook
+  min_learning_rate: 0.000001
+  eval_batch_size: 64           # lote de inferência (validação e extração de embeddings); fora da impressão digital
+  log_every_steps: 50           # progresso dentro da época no log, como média da época até ali (0 = só por época); fora da impressão digital
+  augment:                      # aumento de dados; SEM espelhamento horizontal (olho E != olho D)
+    enabled: true
+    rotation_deg: 10.0          # rotação uniforme em [-10, +10] graus
+    translate_frac: 0.05        # translação de até 5% do lado
+    zoom_min: 0.9
+    zoom_max: 1.1
+    brightness: 0.10            # deslocamento aditivo de até +-0,10 (escala [0, 1])
+    contrast_min: 0.8
+    contrast_max: 1.2
+    blur_prob: 0.3              # probabilidade de desfoque gaussiano leve
+    blur_sigma_max: 1.0         # sigma máximo em pixels
+    noise_prob: 0.3             # probabilidade de ruído gaussiano aditivo
+    noise_std_max: 0.02         # desvio padrão máximo (escala [0, 1])
+
+arcface:          # DENG et al., CVPR 2019
+  scale: 30.0               # s
+  margin: 0.5               # m final (radianos)
+  # Aquecimento da margem (treinar ArcFace do zero com ~1.440 classes e 10 imagens por classe
+  # pode não convergir se a margem cheia for aplicada desde o início). Com hold 0 e rampa de 10
+  # épocas, as margens das épocas 1 a 10 são 0; 0,05; ...; 0,45 e a época 11 é a primeira de margem
+  # cheia (W = hold + rampa = 10). A seleção do modelo e as paciências só valem a partir dela (ver
+  # a seção train). O logit da classe correta é monotonicamente decrescente no ângulo, com um salto
+  # de cos(m) + m sen(m) - 1 em theta = pi - m (0,117 em cosseno; 3,52 logits com m = 0,5 e s = 30).
+  margin_start: 0.0         # m inicial (0 = softmax normalizado, sem margem)
+  margin_hold_epochs: 0     # épocas iniciais com m = margin_start, antes de começar a rampa
+  margin_warmup_epochs: 10  # épocas de rampa linear de margin_start até margin (0 = sem rampa)
+
+baseline:         # sistema B: open-iris em ambiente separado (ver docs/baseline_openiris.md)
+  python: .venv-openiris/bin/python   # interpretador do ambiente Python 3.10 (IRISAUTH_OPENIRIS_PYTHON tem precedência)
+  openiris_version: "1.11.2"          # a extração falha se a versão instalada for outra
+  # Processos de extração. Valor FIXO para esta máquina (MacBook Air M5, 16 GB, sem ventoinha): cada
+  # processo do open-iris ocupa de 150 a 400 MB e, em 11/11/2026, o automático (null = número de CPUs
+  # = 10 processos) somado a um treino esgotou a memória e reiniciou a máquina. 4 é o teto com a
+  # extração rodando SOZINHA; ao lado de um treino, no máximo 2 (--workers 2). Não voltar para null.
+  workers: 4
+  ort_threads: 1            # threads ONNX por processo na extração em lote
+  shard_size: 200           # imagens por shard (unidade de retomada)
+  quality_gates: true       # validadores de qualidade do pipeline padrão do open-iris ligados
+  matcher:                  # padrões de iris.HammingDistanceMatcher (open-iris 1.11.2)
+    rotation_shift: 15
+    normalise: true
+    norm_mean: 0.45
+    norm_gradient: 0.00005
+    separate_half_matching: true
+  score_chunk: 4096         # pares por tarefa no casamento (progresso e paralelismo)
+  score_block: 128          # pares por bloco dentro da tarefa
+  score_threads: null       # threads do casamento (null = até 8)
+  latency:                  # medição de latência de uma verificação (processo único)
+    n_pairs: 200
+    warmup: 5
+    ort_threads: 0          # 0 = padrão do onnxruntime (como o open-iris é distribuído)
+    seed: 20261215
+
+e1:               # verificação em conjunto aberto (A x B)
+  delta_eer_pp: 1.0      # margem de não inferioridade, em pontos percentuais de EER
+  n_boot: 1000            # reamostragens do bootstrap pareado sobre indivíduos
+  ci_level: 0.95
+  bootstrap_seed: 20261215
+  fmr_targets: [0.01, 0.001]
+  nan_policy: reject      # política principal para comparações impossíveis (a análise também reporta "omit")
+  # Agregado entre FOLDS usado na DECISÃO PRINCIPAL do teste de não inferioridade (estatística: média, entre os
+  # folds, da diferença de EER A - B no bloco de teste de cada fold):
+  #   independent = bootstrap estratificado por fold: reamostra os indivíduos de teste dentro de cada fold, com as
+  #                 mesmas multiplicidades para A e B (regra principal, docs/protocolo.md seção 9);
+  #   joint       = reamostra uma vez na união dos blocos de teste (cada indivíduo avaliado pelo modelo do fold em
+  #                 que é teste); sempre reportado como sensibilidade.
+  # Os folds não são réplicas independentes e o IC é condicional aos modelos treinados (ressalvas gravadas no
+  # relatório). Sensibilidades F16 (só registro): genuínos de quadros adjacentes x não adjacentes e seleção do
+  # modelo entre todas as épocas (warmup_best.keras), ver irisauth.experiments.e1_analysis.
+  aggregate_mode: independent
+  det_max_points: 2000    # pontos guardados/plotados por curva DET (pontos de operação reais, sem interpolação)
+  latency:                # latência por verificação, medida nas MESMAS verificações para A e B
+    n_probes: 200         # verificações por fold (metade genuínas), sorteadas de thousand_test_fold<K>
+    warmup: 10            # verificações de aquecimento, fora da medição
+    seed: 20261215        # semente do sorteio das verificações
+    devices: [cpu, auto]  # dispositivos em que o sistema A é medido (um subprocesso por dispositivo)
+    primary_device: cpu   # dispositivo do sistema A na comparação principal (o open-iris só roda em CPU)
+    max_load_fraction: 0.5  # máquina "ociosa" = carga média de 1 min <= fração x nº de CPUs
+    idle_wait_s: 300      # espera máxima pela máquina ociosa antes de cada medição (depois mede e avisa)
+
+e2:               # template cancelável (BioHashing) + MVP em blockchain
+  biohash_bits: 128       # <= model.embedding_dim (projeção ortonormal)
+  delta2_eer_pp: 1.0
+  protection:             # proteção do template (irisauth.protection)
+    token_seed: 20261215  # semente dos tokens de EXPERIMENTO (derive_token); usuários do MVP usam generate_token
+    key_file: secrets/template_key.bin   # chave AES-256 criada no primeiro uso (secrets/ é ignorado pelo Git)
+    key_env: IRISAUTH_TEMPLATE_KEY       # se definida (hex ou base64), tem precedência sobre o arquivo
+    store: e2/template_store.sqlite      # repositório fora da cadeia, relativo a paths.artifacts
+  # ---- Experimento E2 e MVP (irisauth.mvp, irisauth.experiments.e2_run) ----
+  # (i) desempenho protegido x não protegido
+  n_boot: 1000            # reamostragens do bootstrap pareado sobre indivíduos
+  ci_level: 0.95
+  bootstrap_seed: 20261215
+  fmr_targets: [0.01, 0.001]
+  nan_policy: reject
+  aggregate_modes: [independent, joint]   # agregado entre folds (a análise primária é por fold)
+  bits_sweep: [16, 32, 64, 96, 128]       # varredura do número de bits (<= model.embedding_dim)
+  det_max_points: 4000
+  # (ii) desvinculação D<->sys
+  unlinkability:
+    omega: 1.0            # razão das probabilidades a priori p(pareado)/p(não pareado)
+    n_bins: null          # null = regra do script de referência: min(n_pareados/10, 100)
+  # MVP: limiar do template protegido, calibrado na validação (irisauth.mvp.thresholds)
+  mvp:
+    operating_point: fmr_0.001   # eer | fmr_0.01 | fmr_0.001 (alvos de e2.fmr_targets)
+    threshold_scenario: stolen   # stolen (conservador: vale mesmo com o token vazado) | secret
+    fold: 0                      # fold cujo modelo o MVP (CLI) carrega e calibra por padrão (opção --fold);
+                                 # a demonstração usa indivíduos do bloco de TESTE desse fold
+  node_port: 8546         # nó Hardhat exclusivo do experimento (o MVP interativo usa chain.rpc_url)
+  # (iii) renovabilidade, (iv) latência e (v) gás: ciclo de vida de usuários de teste pela cadeia
+  lifecycle:
+    n_users: 200          # usuários (classes do teste do fold) por fold
+    warmup_users: 5       # usuários iniciais descartados das análises (aquecimento)
+    seed: 20261215        # sorteio de usuários e imagens (somado à semente do fold, protocol.fold_seeds[k])
+    # Registros do ciclo de vida medido SEM titular (endereço zero): decisão do protocolo do E2.
+  # (vi) vazão sob carga sintética
+  throughput:
+    n_tx: 1000            # transações por lote medido
+    repetitions: 3        # lotes por configuração
+    workers: 4            # remetentes concorrentes (<= chain.n_operators)
+    interval: true        # mede também com mineração por intervalo
+    interval_block_time_ms: 1000
+    operations: [registerTemplate, logVerification]
+  # METAS das métricas descritivas (roteiro, seção 4.4: "metas fixadas antes da execução").
+  # ATENÇÃO: são PROPOSTAS, ainda NÃO validadas. Confirmar (ou alterar) ANTES de
+  # executar o perfil completo e então trocar status para "confirmada". As metas de gás e de vazão
+  # foram propostas já conhecendo blockchain/reports/gas.json e medições informais de desenvolvimento.
+  targets:
+    status: proposta
+    d_sys_max: 0.10                        # desvinculação: D<->sys <= 0,10 em todo fold
+    revoked_rejected_rate_min: 1.0         # template revogado rejeitado em 100% dos casos
+    contract_rejects_stale_rate_min: 1.0   # contrato rejeita hash antigo mesmo com matched = true
+    old_token_rejected_rate_min: 0.99      # token antigo rejeitado após a reemissão
+    reissued_accept_rate_min: 0.95         # novo template do mesmo indivíduo aceito
+    verify_median_ms_max: 200.0            # verificação ponta a ponta, mediana
+    verify_p95_ms_max: 500.0               # verificação ponta a ponta, percentil 95
+    enroll_p95_ms_max: 500.0               # cadastro ponta a ponta, percentil 95
+    gas_max:                               # gás máximo por operação
+      registerTemplate: 100000
+      logVerification: 40000
+      revokeTemplate: 40000
+      reissueTemplate: 70000
+    throughput_sequential_tps_min: 50.0    # logVerification, automine, um remetente
+
+e3:               # íris sintéticas (Syn) como ataque (ver docs/e3_opcional.md)
+  # Indica se o E3 entra na campanha de experimentos (decisão do autor em 11/11/2026: entra). O comando
+  # `python -m irisauth.experiments.e3_run`, chamado explicitamente, roda de qualquer forma.
+  # A repetição é o fold do E1 (protocol.cv, protocol.folds); a semente de cada fold é protocol.fold_seeds.
+  enabled: true
+  bona_fide_dataset: thousand          # genuínas: partição por indivíduo do fold (a mesma do E1)
+  # Ataques: as classes sintéticas recebem a mesma construção do E1 (irisauth.data.splits.make_folds com
+  # protocol.cv.n_folds e partition_seed; validação = round(classes x val_subjects / indivíduos)); o bloco k
+  # é o teste do fold k, e cada classe sintética é teste em exatamente um fold.
+  attack_dataset: syn
+  generalization_datasets: [interval]  # genuínas de outro sensor, nunca vistas no treino (só BPCER)
+  epochs: 20                    # máximo de épocas (o problema binário converge rápido)
+  batch_size: 32
+  learning_rate: 0.001          # Adam, como no notebook
+  early_stopping_patience: 5    # épocas sem melhora de (D-EER de validação, perda de validação)
+  augment: true                 # usa o aumento de dados de train.augment (sistema A)
+  balance_classes: true         # pesos por classe: genuínas e ataques pesam o mesmo na perda
+  eval_batch_size: 64
+  log_every_steps: 50
+  primary_threshold: eer        # limiar principal, fixado na validação: eer | apcer_<alvo>
+  threshold_placement: midpoint # midpoint (meio do intervalo de limiares equivalentes na validação) | conservative
+  apcer_targets: [0.1, 0.05, 0.01]   # BPCER10, BPCER20 e BPCER100
+  n_boot: 1000                  # bootstrap por indivíduo (genuínas) e por classe sintética (ataques), dentro do fold
+  ci_level: 0.95
+  bootstrap_seed: 20261215      # combinada com a semente do fold (protocol.fold_seeds[k])
+  nan_policy: reject
+  audit_sample: 200             # imagens por base na auditoria de formato/compressão dos arquivos
+
+ponte:            # experimento-ponte: a prova de conceito reproduzida no código novo (ver docs/experimento_ponte.md)
+  # IDENTIFICAÇÃO EM CONJUNTO FECHADO, exploratória e descritiva: todas as classes (olhos) aparecem no
+  # treino. NÃO é comparável ao EER de verificação em conjunto aberto do E1 e não entra em decisão nenhuma.
+  # Protocolo = o do notebook (docs/referencias/Iris_recognition_poc.ipynb), lido célula a célula. Esta seção
+  # não entra na impressão digital do treino do sistema A (irisauth.models.train).
+  dataset: thousand
+  # Partição aleatória POR IMAGEM (split_dataset do notebook): indices = arange(N); np.random.seed(semente);
+  # np.random.shuffle(indices); treino = int(0,8 N) primeiros, validação = int(0,1 N) seguintes, teste = o resto.
+  train_fraction: 0.8
+  val_fraction: 0.1
+  # Uma execução por semente (partição E inicialização). A primeira é a do notebook (1190652); as outras
+  # duas, fixadas a priori, só medem a dispersão (descritivo).
+  seeds: [1190652, 20261215, 20261216]
+  epochs: 100                   # EPOCHS do notebook
+  batch_size: 32                # BATCH_SIZE do notebook
+  learning_rate: 0.0010000000474974513   # Adam(initial_learning_rate) do notebook (1e-3 em float32)
+  early_stopping_patience: 10   # EarlyStopping(monitor=val_loss, patience=10, mode=min), sem restaurar pesos
+  reduce_lr_patience: 7         # ReduceLROnPlateau(monitor=val_loss, factor=0.1, patience=7, epsilon=1e-4)
+  reduce_lr_factor: 0.1
+  reduce_lr_min_delta: 0.0001
+  top_k: 5                      # acurácia top-k relatada ao lado da top-1
+  eval_batch_size: 64           # lote de inferência (não muda o resultado)
+  n_boot: 1000                  # reamostragens do bootstrap de IMAGENS de teste
+  ci_level: 0.95
+  bootstrap_seed: 20261215      # combinada com a semente da execução
+  # Conferências do perfil completo: o notebook tem 20.000 imagens e 2.000 classes (null = não confere).
+  expected_images: 20000
+  expected_classes: 2000
+
+chain:           # contrato IrisRegistry em EVM local (ver docs/contrato.md)
+  rpc_url: http://127.0.0.1:8545   # host e porta do nó local (somente rede local)
+  chain_id: 31337         # rede local do Hardhat
+  project_dir: blockchain # projeto Hardhat (contrato, testes, scripts)
+  deployment: blockchain/deployments/localhost.json   # endereço + ABI da implantação atual
+  mining: auto            # auto (um bloco por transação) | interval (blocos a cada block_time_ms)
+  block_time_ms: 1000     # intervalo entre blocos no modo interval
+  block_gas_limit: 30000000
+  n_operators: 4          # contas 1..N do nó autorizadas como operadoras (remetentes concorrentes)
+  gas_limit: 200000       # limite de gás por transação das quatro operações
+  startup_timeout_s: 60   # espera máxima até o RPC do nó responder
+  receipt_timeout_s: 60   # espera máxima por um recibo
+  receipt_poll_ms: 2      # intervalo entre consultas do recibo (resolução da latência medida)
+
+app:              # protótipo de demonstração em Streamlit (ver docs/prototipo.md)
+  title: "Autenticação por íris: protótipo (MVP)"
+  host: 127.0.0.1         # somente a máquina local (a aplicação mostra imagens de íris e opera o nó)
+  port: 8501              # porta HTTP da aplicação
+  node_port: 8547         # nó Hardhat da demonstração (8545 = MVP por linha de comando; 8546 = experimento E2)
+  fold: 0                 # índice do fold cujo modelo é carregado (0 a n_folds - 1; NÃO é a semente do fold);
+                          # os usuários de demonstração vêm do bloco de teste desse fold
+  operating_point: null   # ponto de operação inicial do limiar (null = e2.mvp.operating_point)
+  device: null            # dispositivo do TensorFlow na aplicação: auto | cpu | gpu (null = runtime.device)
+  store: app/template_store.sqlite   # repositório de templates da demonstração, relativo a paths.artifacts
+  max_upload_mb: 10       # tamanho máximo de uma imagem enviada pelo navegador
+  preload_model: true     # carrega a rede em segundo plano na partida (a primeira operação não espera a carga)
+  wallet_default: true    # a "carteira" da sessão (simula o dispositivo do usuário) vem marcada por padrão
+  startup_timeout_s: 90   # espera máxima pelo servidor da aplicação e pelo nó na partida

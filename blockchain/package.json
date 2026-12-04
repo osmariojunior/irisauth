@@ -1,0 +1,36 @@
+{
+  "name": "irisauth-blockchain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contrato IrisRegistry: núcleo de confiança e auditoria em EVM local (Hardhat).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test mocha",
+    "node": "hardhat node --hostname 127.0.0.1 --port 8545",
+    "node:interval": "IRIS_MINING=interval hardhat node --hostname 127.0.0.1 --port 8545",
+    "deploy": "hardhat run scripts/deploy.ts --network localhost",
+    "deploy:memory": "hardhat run scripts/deploy.ts",
+    "gas": "hardhat run scripts/gas-report.ts",
+    "typecheck": "tsc --noEmit",
+    "clean": "hardhat clean"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "4.2.2",
+    "@nomicfoundation/hardhat-ethers-chai-matchers": "3.0.13",
+    "@nomicfoundation/hardhat-mocha": "4.0.1",
+    "@nomicfoundation/hardhat-network-helpers": "3.0.12",
+    "@types/chai": "5.2.3",
+    "@types/mocha": "10.0.10",
+    "@types/node": "24.19.2",
+    "chai": "6.3.0",
+    "ethers": "6.17.0",
+    "hardhat": "3.21.2",
+    "mocha": "12.0.3",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,19 @@
+# Ablação EXPLORATÓRIA do sistema A: sem aumento de dados (um fator: train.augment.enabled).
+# Especificação: docs/registros/spec_ml_adicoes.md, seção 5; uso, leitura e comandos: docs/ablacoes.md.
+#
+# Compromisso da qualificação (2.2.4): o aumento de dados como fator controlado. Roda SÓ no fold 0, com a
+# mesma semente do fold e as mesmas regras de seleção do tratamento principal; tudo o mais é igual ao
+# perfil completo (arquitetura, ArcFace, cronograma da margem, taxas, lote, limite de épocas, entrada).
+# Não altera o tratamento principal: o teste de não inferioridade continua sendo cnn x openiris.
+# Saídas: artifacts/full/e1_variantes/sem_aumento/fold0/ e results/full/e1_variantes/sem_aumento/.
+#
+# Valor fixado ANTES de qualquer escore de teste (nada é ajustado olhando o teste).
+_base_: ../full.yaml
+
+variant: sem_aumento
+
+train:
+  augment:
+    # Os demais parâmetros do aumento (herdados) ficam registrados, mas não têm efeito com enabled: false:
+    # cada imagem do cache entra no treino exatamente como na validação (só a divisão por 255).
+    enabled: false

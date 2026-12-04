@@ -1,0 +1,15 @@
+# Ambiente do baseline segmentado (.venv-openiris, Python 3.10, macOS arm64): sistema B do E1.
+# O open-iris fixa as versões exatas das próprias dependências (numpy 1.24.4,
+# onnxruntime 1.16.3, opencv-python 4.7.0.68, pydantic 1.10.13, onnx 1.15.0,
+# huggingface-hub 0.19.4, matplotlib 3.7.4, pyyaml 6.0.1), por isso basta fixar o pacote.
+# Congelamento completo (com dependências transitivas): requirements/openiris.lock.txt
+#
+# Instalação (ou `make setup-openiris`):
+#   /Library/Frameworks/Python.framework/Versions/3.10/bin/python3.10 -m venv .venv-openiris
+#   .venv-openiris/bin/python -m pip install --no-cache-dir --upgrade pip
+#   .venv-openiris/bin/python -m pip install --no-cache-dir -r requirements/openiris.lock.txt
+#
+# O pacote irisauth NÃO é instalado neste ambiente: os scripts
+# src/irisauth/baseline/openiris_*.py são autônomos e executados pelo caminho.
+
+open-iris==1.11.2

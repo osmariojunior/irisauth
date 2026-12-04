@@ -1,0 +1,94 @@
+# Perfil de FUMAÇA: dados SINTÉTICOS gerados por irisauth.data.synthetic.
+# Serve apenas para verificar o encanamento de ponta a ponta em minutos.
+# Os números produzidos aqui NÃO são resultados experimentais e ficam isolados
+# em data/smoke, artifacts/smoke e results/smoke.
+_base_: base.yaml
+
+profile: smoke
+
+paths:
+  raw: data/smoke/raw
+  manifests: data/smoke/manifests
+  splits: data/smoke/splits
+  pairs: data/smoke/pairs
+  artifacts: artifacts/smoke
+  results: results/smoke
+
+protocol:
+  # 40 indivíduos sintéticos em 5 folds: por fold 8 de teste, 4 de validação e 28 de treino.
+  # n_folds, partition_seed e fold_seeds vêm da base; só dois folds são executados.
+  cv:
+    val_subjects: 4
+  folds: [0, 1]              # dois folds bastam para exercitar a agregação
+  max_impostor_pairs:
+    thousand_test: null
+    thousand_val: null
+    interval_all: 5000       # exercita o caminho de amostragem
+    lamp_all: 5000
+
+# Gerador procedural (irisauth.data.synthetic); layout idêntico ao oficial.
+synthetic:
+  seed: 20260928
+  jpeg_quality: 90
+  thousand: {subjects: 40, first_subject: 0, images_per_class: 6, width: 640, height: 480}
+  interval: {subjects: 12, first_subject: 1, images_per_class: 6, width: 320, height: 280}
+  lamp:     {subjects: 12, first_subject: 1, images_per_class: 6, width: 640, height: 480}
+  syn:      {classes: 20,  first_subject: 0, images_per_class: 6, width: 640, height: 480}
+
+model:
+  # Com poucas dezenas de passos de treino, as médias móveis do BatchNorm
+  # (momentum 0,99) não convergem e a inferência fica degenerada; ver docs/ambiente.md.
+  bn_momentum: 0.9
+
+train:
+  # O treino de fumaça tem só 11 passos por época (336 imagens), contra 450 no perfil
+  # completo: os contadores em épocas são alongados para valerem um número parecido de passos.
+  # Com W = 60 (seção arcface) sobram 20 épocas de margem cheia (61 a 80): o modelo escolhido é a
+  # melhor delas e as paciências, que só contam nessas épocas, nunca chegam a disparar.
+  epochs: 80
+  early_stopping_patience: 80
+  reduce_lr_patience: 25
+
+arcface:
+  # Mesmo motivo: 30 + 30 épocas de fumaça = 660 passos (no perfil completo, 10 épocas = 4.500 passos).
+  # W = 60: a época 61 é a primeira de margem cheia.
+  margin_hold_epochs: 30
+  margin_warmup_epochs: 30
+
+e1:
+  n_boot: 200
+  latency:
+    n_probes: 24            # poucas verificações: só para exercitar a medição
+    warmup: 3
+    idle_wait_s: 10         # fumaça: não vale a pena esperar a máquina ficar ociosa
+
+e3:
+  # No gerador de fumaça, "genuínas" e "sintéticas" saem do MESMO procedimento: o detector não tem
+  # o que aprender além de decorar o treino. Serve só para exercitar o encanamento do E3.
+  # 20 classes sintéticas em 5 folds: por fold 4 de teste, 2 de validação e 14 de treino.
+  enabled: true
+  epochs: 12
+  early_stopping_patience: 12
+  log_every_steps: 0
+  n_boot: 200
+  audit_sample: 40
+
+ponte:
+  # Fumaça do experimento-ponte: 480 imagens sintéticas de 80 classes, 2 épocas em CPU. Só verifica o
+  # encanamento; os números NÃO são resultado.
+  epochs: 2
+  n_boot: 200
+  expected_images: null
+  expected_classes: null
+
+e2:
+  # Tamanhos reduzidos para o E2 rodar em poucos minutos sobre os dados sintéticos.
+  n_boot: 200
+  bits_sweep: [16, 32, 64, 128]
+  lifecycle:
+    n_users: 12            # o teste de cada fold de fumaça tem 16 classes (8 indivíduos x 2 olhos)
+    warmup_users: 2
+  throughput:
+    n_tx: 60
+    repetitions: 2
+    interval_block_time_ms: 250

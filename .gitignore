@@ -1,0 +1,48 @@
+# Dados (CASIA-IrisV4 não pode ser redistribuído) e saídas geradas
+data/*
+!data/README.md
+artifacts/
+results/smoke/
+secrets/
+
+# Ambientes virtuais e dependências
+.venv*/
+venv/
+node_modules/
+
+# Binários de modelos e matrizes
+*.keras
+*.h5
+*.npz
+*.npy
+
+# Caches e arquivos temporários
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.cache/
+# .streamlit/config.toml é versionado (tema e servidor local do protótipo); segredos, não
+.streamlit/secrets.toml
+build/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# Hardhat
+blockchain/cache/
+blockchain/artifacts/
+blockchain/typechain-types/
+blockchain/coverage/
+.env
+
+# Cópias congeladas do código para execuções longas (scripts/freeze_code.sh)
+execucoes/
+
+# Saídas geradas (tabelas, figuras, relatórios, modelos)
+results/
+artifacts/

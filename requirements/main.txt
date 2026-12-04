@@ -1,0 +1,38 @@
+# Ambiente principal (.venv, Python 3.11.0, macOS arm64): dependências diretas com versão fixada.
+# Gerado na montagem do ambiente (ver docs/ambiente.md). Congelamento completo: requirements/main.lock.txt
+#
+# Instalação:
+#   ~/.pyenv/versions/3.11.0/bin/python3.11 -m venv .venv
+#   .venv/bin/python -m pip install --no-cache-dir -r requirements/main.lock.txt
+#   .venv/bin/python -m pip install --no-cache-dir -e . --no-deps
+#
+# TensorFlow 2.19.1 (e não 2.20/2.21) porque é a versão mais recente com a qual o
+# tensorflow-metal 1.2.0 carrega; keras é fixado porque o TensorFlow só exige keras>=3.5.
+
+tensorflow==2.19.1
+tensorflow-metal==1.2.0
+keras==3.15.1
+numpy==2.1.3
+scipy==1.17.1
+pandas==3.1.1
+scikit-learn==1.9.1
+opencv-python-headless==5.0.0.93
+pillow==13.0.0
+matplotlib==3.11.2
+PyYAML==6.0.3
+tqdm==4.70.1
+psutil==7.2.2
+web3==8.0.0
+eth-account==0.14.0
+cryptography==50.0.2
+streamlit==1.67.0
+pytest==9.2.0
+
+# Importados diretamente pelo código, embora cheguem como dependências do web3 e do streamlit
+# (versões iguais às de requirements/main.lock.txt):
+eth_abi==6.0.0          # irisauth.chain.client (decodificação de eventos e erros)
+eth-utils==6.0.0        # irisauth.chain.client (keccak, endereços)
+hexbytes==2.0.0         # irisauth.chain.client
+eth-hash==0.8.0         # irisauth.protection.commitment (Keccak-256 da EVM)
+pycryptodome==3.24.1    # backend do eth-hash
+altair==6.3.0           # irisauth.app.views.measurements (gráficos da aba Medições)

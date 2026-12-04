@@ -1,0 +1,19 @@
+# Ablação EXPLORATÓRIA do sistema A: margem ArcFace zero (um fator: arcface.margin).
+# Especificação: docs/registros/spec_ml_adicoes.md, seção 5; uso, leitura e comandos: docs/ablacoes.md.
+#
+# Com m = 0 a cabeça vira o softmax normalizado (cosseno entre embedding e centro da classe, escala s = 30):
+# mede quanto da separação vem da margem angular. Roda SÓ no fold 0, com a mesma semente do fold e as
+# mesmas regras de seleção do tratamento principal; tudo o mais é igual ao perfil completo.
+# O cronograma da margem (margin_start 0, hold 0, rampa de 10 épocas) é MANTIDO de propósito: a "rampa"
+# vai de 0 a 0 (margem 0 em todas as épocas), mas W = 0 + 10 continua igual ao do principal, de modo que a
+# seleção do modelo (só épocas > W), a redução da taxa e a parada antecipada contam as mesmas épocas.
+# Não altera o tratamento principal: o teste de não inferioridade continua sendo cnn x openiris.
+# Saídas: artifacts/full/e1_variantes/margem_zero/fold0/ e results/full/e1_variantes/margem_zero/.
+#
+# Valor fixado ANTES de qualquer escore de teste (nada é ajustado olhando o teste).
+_base_: ../full.yaml
+
+variant: margem_zero
+
+arcface:
+  margin: 0.0

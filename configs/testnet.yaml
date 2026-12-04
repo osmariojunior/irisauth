@@ -1,0 +1,126 @@
+# Configuração da campanha do E2 (IrisRegistry) em testnet pública: Hoodi (principal) e Sepolia (secundária).
+#
+# Arquivo INDEPENDENTE: lido só por irisauth.testnet.config (leitor estrito), nunca por
+# irisauth.config.load_config. Não tem `_base_`, não usa a chave `protocol` e não pode conter cadeia
+# de 64 hexadecimais (os marcos de bloco ficam no código, em irisauth.chain.networks).
+#
+# Regras do leitor (seção 2.5 do projeto em docs/registros/testnet/projeto_final.md):
+#   - chave desconhecida ou repetida é erro; todas as chaves abaixo são obrigatórias (nenhum teto tem padrão);
+#   - a configuração só RESTRINGE: chain IDs, marcos e tetos máximos (HARD_CAPS) ficam no código;
+#   - nenhuma chave desliga trava;
+#   - URLs: https obrigatório; http só para o host literal 127.0.0.1 ou ::1; sem credencial, consulta
+#     ou caminho longo (chave de acesso de provedor só em secrets/testnet.env);
+#   - gas.limit_source: "ceiling" só entra pelo adendo (results/testnet/<rede>/ADENDO.json).
+# O sha256 desta configuração (JSON canônico, chaves ordenadas) vai para PROTOCOLO.json no `freeze`:
+# depois disso, editar este arquivo faz todo `--execute` em rede pública ser recusado (trava A19).
+schema: irisauth-testnet/1
+paths:                              # relativos à raiz do repositório (IRISAUTH_ROOT)
+  results: results/testnet          # evidência e saídas (não versionado neste repositório)
+  wal: artifacts/testnet            # brutos assinados ainda sem recibo (artifacts/ é ignorado pelo Git)
+  deployments: blockchain/deployments
+  pinned: blockchain/deployments/pinned
+  secrets_env: secrets/testnet.env
+  public_addresses: secrets/testnet_addresses.json
+wallet:
+  derivation: "m/44'/60'/0'/0/{index}"
+  owner_index: 0                    # só vale se IRISAUTH_TESTNET_OWNER_PRIVATE_KEY estiver vazia
+  operator_indices: [1, 2, 3, 4]
+  holder_indices: [5, 6, 7]         # as 8 contas que secrets/testnet_addresses.json já lista
+mainnet_probe_urls:                 # só leitura; operadores distintos; "desconhecido" só se os dois falharem
+  - https://ethereum-rpc.publicnode.com
+  - https://mainnet.gateway.tenderly.co
+private_rpc_network: null           # hoodi | sepolia | null: rede de IRISAUTH_TESTNET_RPC_URL, se existir
+rpc:
+  request_timeout_s: 15
+  requests_per_second: 4
+  burst_requests_per_second: 12     # só na janela de uma rajada (degrau 3)
+  backoff: {base_s: 0.5, factor: 2.0, max_s: 30.0, attempts: 6}
+  max_consecutive_failures: 3
+  quarantine_s: 60
+  head_max_age_s: 60
+  head_max_lag_blocks: 3
+networks:
+  hoodi:
+    role: principal
+    chain_id: 560048
+    slot_seconds: 12
+    expected_rules: osaka
+    explorer: https://hoodi.etherscan.io
+    endpoints:
+      - {name: publicnode,  role: send,     operator: Allnodes,    url: "https://ethereum-hoodi-rpc.publicnode.com"}
+      - {name: ethpandaops, role: witness,  operator: ethPandaOps, url: "https://rpc.hoodi.ethpandaops.io"}
+      - {name: tenderly,    role: fallback, operator: Tenderly,    url: "https://hoodi.gateway.tenderly.co"}
+    fees: {priority_gwei: 1.0, untimed_priority_gwei: 0.3, max_fee_cap_gwei: 5.0, base_fee_multiplier: 2.0}
+    gas:
+      margin: 1.25
+      transfer_margin: 1.05
+      limit_source: estimate        # estimate | ceiling; ceiling só pelo adendo, se o degrau 0 acusar falta de gás
+      # gasUsed esperado (o maior entre as variantes da operação): máximos de blockchain/reports/gas.json
+      # (Hardhat osaka, contrato com titular, gerado em 2026-11-12T10:31:16Z); deploy = deployment.gasUsed;
+      # transfer = gás intrínseco. tests/test_testnet_config.py compara os dois arquivos.
+      expected: {deploy: 764669, setOperator: 45748, registerTemplate: 94920, logVerification: 33030,
+                 revokeTemplate: 34539, reissueTemplate: 60525, transfer: 21000}
+      ceilings: {deploy: 1500000, setOperator: 80000, registerTemplate: 150000, logVerification: 60000,
+                 revokeTemplate: 60000, reissueTemplate: 100000, transfer: 30000}
+    caps: {max_total_fee_eth: 0.45, max_tx_fee_eth: 0.01}
+    funding: {safety_factor: 1.2, owner_reserve_eth: 0.012, max_per_account_eth: 0.42, max_total_eth: 0.45}   # cobre o pior caso de 5.10
+    timing: {receipt_poll_ms: 500, receipt_timeout_s: 600, rebroadcast_after_s: 60, finality_wait_s: 1500}
+    replacement: {auto: 1, bump_percent: 12.5}
+  sepolia:
+    role: secundaria
+    chain_id: 11155111
+    slot_seconds: 12
+    expected_rules: amsterdam
+    explorer: https://sepolia.etherscan.io
+    endpoints:
+      - {name: publicnode,  role: send,     operator: Allnodes,    url: "https://ethereum-sepolia-rpc.publicnode.com"}
+      - {name: ethpandaops, role: witness,  operator: ethPandaOps, url: "https://rpc.sepolia.ethpandaops.io"}
+      - {name: tenderly,    role: fallback, operator: Tenderly,    url: "https://sepolia.gateway.tenderly.co"}
+    fees: {priority_gwei: 0.1, untimed_priority_gwei: 0.1, max_fee_cap_gwei: 2.0, base_fee_multiplier: 2.0}
+    gas:
+      margin: 1.25
+      transfer_margin: 1.05
+      limit_source: estimate
+      # estimativas (seção 3.2, regras de Amsterdam, não medidas); o adendo troca pelas medidas do degrau 0
+      expected: {deploy: 5500000, setOperator: 128000, registerTemplate: 353000, logVerification: 27000,
+                 revokeTemplate: 35500, reissueTemplate: 157000, transfer: 204600}
+      ceilings: {deploy: 8000000, setOperator: 250000, registerTemplate: 600000, logVerification: 100000,
+                 revokeTemplate: 100000, reissueTemplate: 300000, transfer: 300000}
+    caps: {max_total_fee_eth: 0.04, max_tx_fee_eth: 0.02}
+    funding: {safety_factor: 1.2, owner_reserve_eth: 0.003, max_per_account_eth: 0.03, max_total_eth: 0.035}
+    timing: {receipt_poll_ms: 500, receipt_timeout_s: 600, rebroadcast_after_s: 60, finality_wait_s: 1500}
+    replacement: {auto: 1, bump_percent: 12.5}
+campaign:
+  seed: 20261215                    # ordem, pausas e papéis; userId e hashes vêm de secrets.token_bytes
+  users_per_session: 25
+  warmup_users: 1
+  session_times_utc: ["12:00", "16:00", "20:00", "00:00"]   # 09h, 13h, 17h e 21h em UTC-3
+  start_tolerance_min: 30
+  session_days: 2                   # dia 1 = degrau 1; dia 2 = degrau 2 (um dia útil, um de fim de semana)
+  spare_sessions: 2                 # já sorteadas no plano, para repetir sessão degradada
+  holder_fraction: 0.5              # usuários com titular, sorteados; a revogação deles parte do titular
+  pause: {low_s: 0.0, high_s: 12.0}
+  read_samples: 30
+  gas_variants: {samples: 3}
+  negative_probes: true
+  tip_arms_gwei: []                 # degrau 3, só Sepolia: [0.001, 0.1, 1.0]
+  bursts: {enabled: false, senders: 4, per_sender: 16, operation: logVerification, max_per_network: 2}
+exclusions:
+  X1_censor_s: 600
+  X3_finality_gap_blocks: 128
+  X3_missed_slot_factor: 3.0
+  X3_rpc_error_rate: 0.05
+  X3_resume_gap_s: 1800
+  X7_gap_flag_s: 2.0
+  X7_gap_exclude_s: 12.0
+  X7_clock_jump_s: 1.0
+analysis: {n_boot: 10000, ci_level: 0.95, bootstrap_seed: 20261215}
+local_control:
+  port: 8549                        # testes usam 8548; 8545 a 8547 são do MVP, do E2 e da aplicação
+  inherit: hoodi                    # os braços assinados usam gas, fees e caps da Hoodi (mesmo caminho de código)
+  degree0: true                     # local-auto roda antes o bloco do degrau 0: fumaça, 2 sondas negativas, 15 variantes x 3
+  arms:
+    - {name: local-auto,          signer: signed,   mining: auto,     receipt_poll_ms: 2,   users: 100}
+    - {name: local-auto-unlocked, signer: unlocked, mining: auto,     receipt_poll_ms: 2,   users: 100}
+    - {name: local-12s,           signer: signed,   mining: interval, block_time_ms: 12000, receipt_poll_ms: 500, users: 100}
+    - {name: local-1s,            signer: signed,   mining: interval, block_time_ms: 1000,  receipt_poll_ms: 20,  users: 100, optional: true}

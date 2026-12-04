@@ -1,0 +1,11 @@
+# Ablação sem_aumento sobre o perfil de FUMAÇA (dados sintéticos): só verifica o encanamento.
+# O fator mudado é o MESMO de configs/variants/sem_aumento.yaml (há teste que confere); os números não são resultado.
+# Saídas: artifacts/smoke/e1_variantes/sem_aumento/ e results/smoke/e1_variantes/sem_aumento/.
+_base_: ../../smoke.yaml
+variant: sem_aumento
+
+train:
+  augment:
+    # Os demais parâmetros do aumento (herdados) ficam registrados, mas não têm efeito com enabled: false:
+    # cada imagem do cache entra no treino exatamente como na validação (só a divisão por 255).
+    enabled: false

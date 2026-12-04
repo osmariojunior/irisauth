@@ -1,0 +1,12 @@
+node_modules/
+cache/
+artifacts/
+coverage/
+types/
+# Implantações em rede local valem só enquanto o nó estiver no ar.
+# Os registros de testnet pública (deployments/<rede>.json, <rede>.anchor.jsonl e
+# deployments/pinned/) são versionados: só trazem dados públicos.
+deployments/localhost*.json
+deployments/default.json
+deployments/node.json
+*.log

@@ -1,0 +1,36 @@
+# Variante resnet50 sobre o perfil de FUMAÇA (dados sintéticos): só verifica o encanamento.
+# Modelo e taxas iguais aos de configs/variants/resnet50.yaml (há teste que confere); as fases são
+# encurtadas para caber na CPU: 2 épocas com o backbone congelado + 2 destravadas, margem cheia na época 4.
+# Saídas: artifacts/smoke/e1_variantes/resnet50/ e results/smoke/e1_variantes/resnet50/.
+_base_: ../../smoke.yaml
+
+variant: resnet50
+
+model:
+  backbone: resnet50
+  embedding_dim: 128
+  embedding_activation: linear
+  head_dropout: 0.4
+  pretrained:
+    weights: imagenet
+    file: ~/.keras/models/resnet50_weights_tf_dim_ordering_tf_kernels_notop.h5
+    bytes: 94765736
+    sha256: 66c8b43daff3fcc15bc4f30e3d2a167e21a14d9c9598a5394e5516471f4af504
+
+train:
+  batch_size: 32
+  epochs: 4
+  learning_rate: 0.0001
+  frozen_backbone:
+    epochs: 2
+    learning_rate: 0.001
+
+arcface:
+  scale: 30.0
+  margin: 0.5
+  margin_start: 0.0
+  margin_hold_epochs: 2       # = as épocas do backbone congelado (margem 0)
+  margin_warmup_epochs: 1     # época 3: margem 0 (início da rampa); época 4: margem cheia
+
+runtime:
+  mixed_precision: false

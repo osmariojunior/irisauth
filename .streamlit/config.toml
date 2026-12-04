@@ -1,0 +1,33 @@
+# Configuração do Streamlit para o protótipo de demonstração (ver README.md).
+#
+# Vale quando a aplicação é iniciada a partir da raiz do repositório, inclusive com
+# `streamlit run src/irisauth/app/main.py -- --config configs/smoke.yaml`. O lançador
+# (`python -m irisauth.app`) passa estes mesmos valores na linha de comando, de modo
+# que a aplicação não depende deste arquivo.
+
+[server]
+# Somente a máquina local: a aplicação mostra imagens de íris e opera o nó EVM.
+address = "127.0.0.1"
+port = 8501
+headless = false
+showEmailPrompt = false
+fileWatcherType = "none"
+runOnSave = false
+# Tamanho máximo, em MB, de uma imagem enviada pelo navegador (app.max_upload_mb).
+maxUploadSize = 10
+
+[browser]
+# Sem telemetria.
+gatherUsageStats = false
+serverAddress = "127.0.0.1"
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#2f5d8a"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f5f8"
+textColor = "#1f2933"
+font = "sans-serif"

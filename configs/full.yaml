@@ -1,0 +1,13 @@
+# Perfil COMPLETO: dados reais CASIA-IrisV4 em data/raw (ver data/README.md).
+# É o único perfil cujos números podem ser reportados como resultado experimental.
+_base_: base.yaml
+
+profile: full
+
+paths:
+  raw: data/raw
+  manifests: data/manifests
+  splits: data/splits
+  pairs: data/pairs
+  artifacts: artifacts/full
+  results: results/full

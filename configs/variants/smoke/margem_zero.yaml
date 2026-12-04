@@ -1,0 +1,8 @@
+# Ablação margem_zero sobre o perfil de FUMAÇA (dados sintéticos): só verifica o encanamento.
+# O fator mudado é o MESMO de configs/variants/margem_zero.yaml (há teste que confere); os números não são resultado.
+# Saídas: artifacts/smoke/e1_variantes/margem_zero/ e results/smoke/e1_variantes/margem_zero/.
+_base_: ../../smoke.yaml
+variant: margem_zero
+
+arcface:
+  margin: 0.0

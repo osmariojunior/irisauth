@@ -1,0 +1,10 @@
+# Ablação entrada_128 sobre o perfil de FUMAÇA (dados sintéticos): só verifica o encanamento.
+# O fator mudado é o MESMO de configs/variants/entrada_128.yaml (há teste que confere); os números não são resultado.
+# Saídas: artifacts/smoke/e1_variantes/entrada_128/ e results/smoke/e1_variantes/entrada_128/.
+_base_: ../../smoke.yaml
+variant: entrada_128
+
+preprocess:
+  height: 128
+  width: 128
+  pad_value: 255     # = o do principal (explícito para o nome do cache)
