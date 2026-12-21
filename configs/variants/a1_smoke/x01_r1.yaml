@@ -1,0 +1,11 @@
+# Réplica de treino 1 do bloco X01 sobre o perfil de FUMAÇA da extensão (dados sintéticos): só verifica o
+# encanamento. O fator mudado é o MESMO de configs/variants/a1/x01_r1.yaml (há teste que confere); os
+# números não são resultado. O perfil de fumaça executa os folds 0 e 1; a semente do fold de índice 1
+# (3041159026) passa de 2**31 de propósito (especificação do X01, seção 9.3, passo 3).
+# Saídas: artifacts/smoke/e1_variantes/x01_r1/ e results/smoke/a1/e1_variantes/x01_r1/.
+_base_: ../../a1_smoke.yaml
+
+variant: x01_r1
+
+train:
+  replica_seeds: [2142974123, 3041159026, 2070947395, 1119984849, 1432222668]

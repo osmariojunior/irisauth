@@ -1,0 +1,20 @@
+# Bloco X01 da extensão de 20/11/2026: RÉPLICA DE TREINO 2 do sistema A [EXTENSÃO, post hoc].
+# Especificação: docs/registros/extensao_a1_20261120/X01_replicas_de_treino.md (seções 4.2 a 4.5).
+#
+# Mesma configuração, mesmos dados, mesma partição e mesmos pares do tratamento principal. Muda só a
+# semente das três fontes aleatórias do treino (Keras: inicialização, dropout e ruído; ordem dos lotes;
+# aumento de dados): em vez da semente do fold (11, 23, 37, 53, 71), a da lista abaixo, uma por fold, na
+# ordem dos índices. Regra das sementes (seção 4.3 da especificação), com r = 2 e k = índice do fold:
+#   int(numpy.random.SeedSequence([20261215, 1, 100*r + k]).generate_state(1, dtype=numpy.uint32)[0])
+# Os valores ficam por extenso para que a cópia congelada e o model_meta.json os carreguem; o código de
+# treino não deriva nada.
+#
+# Nenhuma réplica substitui o modelo principal nem refaz a decisão do E1. Tudo é descritivo e post hoc.
+# A réplica 2 é o que se corta primeiro se o prazo apertar; o corte é só por calendário (seção 4.5).
+# Saídas: artifacts/full/e1_variantes/x01_r2/fold<K>/ e results/a1/e1_variantes/x01_r2/.
+_base_: ../../a1.yaml
+
+variant: x01_r2
+
+train:
+  replica_seeds: [2888957095, 702705488, 1094635455, 3272482279, 1368264086]

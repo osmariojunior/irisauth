@@ -1,16 +1,44 @@
-"""Despacho da entrada do sistema A entre o cache de olho inteiro e caches recortados na íris.
+"""Cache segmentado do bloco X03 da extensão experimental post hoc de 20/11/2026 [EXTENSÃO, post hoc].
 
-Sem as chaves abaixo na configuração, nada muda: :func:`load_input_cache` e :func:`input_cache_info` chamam
-exatamente ``preprocess.load_cache``, ``preprocess.cache_paths`` e ``preprocess.read_cache_meta``.
+Especificação fixada: ``docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md`` (seções 4.4, 4.5 e
+10.1). Monta, confere e carrega a entrada dos braços S1 (``seg_recorte``, recorte da íris) e S2 (``seg_mascara``,
+recorte mascarado) a partir do arquivo bruto e dos números do X02, e guarda o arquivo lateral com a geometria do
+recorte, que também define o subconjunto de treino dos três braços (S1, S2 e o controle C, ``olho_inteiro_geo``).
 
-* ``preprocess.input``: ``full`` (padrão, olho inteiro), ``iris_crop`` (recorte quadrado em volta da íris) ou
-  ``iris_mask`` (recorte com a íris mascarada);
-* ``train.subset``: ``with_geometry``: treino e pares de validação só com as imagens que têm geometria da íris.
+Chaves novas da configuração (só em arquivo de variante; sem elas nada muda):
 
-Os caches recortados e a geometria da íris vêm de uma análise de extensão (a mesma rede sobre a íris localizada) que
-não faz parte desta versão do repositório: aqui ficam o despacho, a carga e as conferências, para que a variante
-possa ser reconstruída. O cache recortado nunca é reconstruído de forma implícita: se faltar ou não conferir, a carga
-falha. Nenhuma imagem é gravada como imagem nem exibida.
+* ``preprocess.input``: ``full`` (padrão, o cache de olho inteiro do sistema A), ``iris_crop`` (S1) ou
+  ``iris_mask`` (S2);
+* ``train.subset``: ``with_geometry`` (S1, S2 e C): treino e pares de validação só com as imagens com geometria.
+
+Despacho (seção 10.1): sem as chaves novas, :func:`load_input_cache` e :func:`input_cache_info` chamam exatamente
+``preprocess.load_cache``, ``preprocess.cache_paths`` e ``preprocess.read_cache_meta``. O arquivo
+``irisauth/data/preprocess.py`` não é alterado.
+
+Regra do recorte (4.4.1), para uma imagem com geometria: centro (cx, cy) e raio R da caixa do polígono da íris
+(calculados pelo X02 e lidos do índice dele), quadrado de meio-lado 1,25 R reamostrado para 150 x 150 com
+``cv2.warpAffine`` bilinear em mapeamento inverso, passo s = R / 60, 255 fora da imagem. Máscara de S2 (4.4.2):
+``masc_iris E NÃO masc_pupila E (pixel < 254)`` na resolução da imagem, levada ao recorte pela mesma transformação e
+binarizada em 0,5; S2 = S1 dentro da máscara e 255 fora.
+
+Arquivos, em ``<artifacts>/a1/x03_segcache/`` (``artifacts/full/a1/x03_segcache/`` no perfil ``configs/a1.yaml``):
+
+* ``<base>_150x150_pad255_iris_crop.npy`` e ``<base>_150x150_pad255_iris_mask.npy``: uint8 (N, 150, 150), na ordem
+  do manifesto; a linha de uma imagem sem geometria vale 255 em tudo e nunca é entregue ao treino nem à inferência;
+* um ``.json`` por ``.npy``, com os campos do cache registrado e mais a entrada, os parâmetros, o SHA-256 do índice do
+  X02 e as contagens;
+* ``<base>_150x150_pad255_geom.npz``: ``image_ids``, ``tem_geometria``, ``recorte`` (cx, cy, R), ``caixas`` (caixa de
+  conteúdo do recorte), ``mascaras`` (``M_rec`` em bits empacotados), ``decod_igual`` e ``meta``.
+
+O cache segmentado nunca é reconstruído de forma implícita: se faltar ou não conferir, a carga falha. Nenhuma imagem é
+gravada como imagem, exibida ou descrita; o módulo só lê ``data/raw`` pelo ``rel_path`` do manifesto, conferindo os
+bytes contra ``content_sha256``.
+
+Uso (cópia congelada, na tomada, sozinho na máquina)::
+
+    caffeinate -i -m -s nice -n 10 scripts/run_frozen.sh execucoes/<cópia> \\
+        -m irisauth.data.segcache --config configs/a1.yaml --entradas iris_crop iris_mask \\
+        --datasets thousand interval lamp
 """
 from __future__ import annotations
 
@@ -968,10 +996,69 @@ def base_fora_sem_cache(cfg, dataset: str) -> dict[str, Any] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """A montagem do cache recortado depende da análise de extensão que não está nesta versão do repositório."""
-    print("O construtor do cache recortado na íris faz parte das análises de extensão, que não estão nesta versão "
-          "do repositório. O despacho e a carga continuam disponíveis em irisauth.data.segcache.")
-    return 2
+    from irisauth.config import cli_errors, load_config, setup_logging
+
+    @cli_errors
+    def _main(argv_inner):
+        parser = argparse.ArgumentParser(
+            prog="python -m irisauth.data.segcache",
+            description="Monta e confere o cache segmentado do X03 [EXTENSÃO, post hoc].")
+        parser.add_argument("--config", required=True, type=Path, help="perfil (configs/a1.yaml; configs/a1_smoke.yaml)")
+        parser.add_argument("--entradas", nargs="+", default=list(SEGMENTED_INPUTS), choices=SEGMENTED_INPUTS)
+        parser.add_argument("--datasets", nargs="+", default=["thousand", "interval", "lamp"],
+                            choices=("thousand", "interval", "lamp"))
+        # DESVIO DA ESPECIFICAÇÃO: --verificar e --force não estão na especificação (seção 9.2 lista só a montagem).
+        # --verificar refaz o CR4 sem montar nada; --force remonta por cima, de propósito (nunca há reconstrução
+        # implícita). Cada chamada grava PROCEDENCIA_<montagem|verificacao>_<data>.json na pasta do cache segmentado,
+        # um arquivo lateral que a seção 4.4.3 não lista.
+        parser.add_argument("--verificar", action="store_true",
+                            help="não monta: confere os caches já montados (CR4: SHA-256, canário, 255 fora)")
+        parser.add_argument("--force", action="store_true", help="remonta por cima de um cache segmentado existente")
+        args = parser.parse_args(argv_inner)
+        setup_logging()
+        cfg = load_config(args.config)
+        from irisauth.experiments import common
+        from irisauth.experiments.a1 import base, x03_segmentacao as x03
+
+        perfil = common.profile_info(cfg)
+        params = x03.parametros_do_recorte(cfg)
+        registro: dict[str, Any] = {"rotulo": base.ROTULO, "comando": " ".join(["segcache", *(argv_inner or [])]),
+                                    "perfil": perfil["profile"], "inicio": common.now_iso()}
+        if perfil["is_result"]:
+            x03.conferir_travas_x03(cfg)
+            if base.codigo_congelado() is None:
+                raise base.ExecucaoNaoCongelada("o cache segmentado do perfil completo só é montado a partir de uma cópia "
+                                                "congelada (scripts/run_frozen.sh)")
+            registro["x02"] = _x02_gate(cfg, args.datasets)
+        if not args.verificar:
+            registro["maquina"] = x03.conferir_maquina(cfg, recusar=bool(perfil["is_result"]))
+        registro["codigo"] = base.codigo_congelado()
+        registro["bases"] = {}
+        for dataset in args.datasets:
+            if args.verificar:
+                geo = load_geometry(cfg, dataset)
+                registro["bases"][dataset] = {}
+                for kind in args.entradas:
+                    npy, meta_path = segcache_paths(cfg, dataset, kind)
+                    meta = _read_meta(meta_path)
+                    images = np.load(npy, mmap_mode="r")
+                    registro["bases"][dataset][kind] = check_segcache(cfg, dataset, kind, images, meta, geo, full=True)
+                    print(f"{dataset} {kind}: confere (SHA-256 {meta['npy_sha256']})")
+            else:
+                registro["bases"][dataset] = build_segcache(cfg, dataset, args.entradas, params, force=args.force)
+                print(f"{dataset}: {registro['bases'][dataset]['n_with_geometry']} de "
+                      f"{registro['bases'][dataset]['n_images']} imagens com geometria; "
+                      f"{registro['bases'][dataset]['n_decodificacao_diferente']} com decodificação diferente")
+        registro["fim"] = common.now_iso()
+        nome = "verificacao" if args.verificar else "montagem"
+        destino = segcache_dir(cfg) / f"PROCEDENCIA_{nome}_{time.strftime('%Y%m%d_%H%M%S')}.json"
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        _write_json_atomic(destino, json.loads(json.dumps(registro, default=str)))
+        print(f"procedência: {destino}")
+        return 0
+
+    return _main(argv)
+
 
 if __name__ == "__main__":
     # Executado como ``python -m irisauth.data.segcache``: usa o módulo importado pelo nome do pacote, para que o

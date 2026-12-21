@@ -1,0 +1,18 @@
+# Bloco X03 da extensão de 20/11/2026, braço S2 (seg_mascara) [EXTENSÃO, post hoc].
+# Especificação: docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md (seções 4.4.2, 4.5 e 10.1).
+#
+# O mesmo recorte de S1 (seg_recorte), com tudo o que não é íris trocado por 255 (máscara M_rec do cache
+# segmentado: íris dentro do globo, sem pupila, cílios, reflexos e pixels a partir de 254). No aumento de dados,
+# brilho, contraste, desfoque e ruído valem só dentro da máscara; fora dela o quadro volta a 255.
+# Treino e pares de validação só com as imagens que têm geometria. Nenhum hiperparâmetro muda.
+# Saídas: artifacts/full/e1_variantes/seg_mascara/fold<K>/ e results/a1/e1_variantes/seg_mascara/.
+# Avaliação sempre com --steps embed score_a metrics (latency e score_a_all_epochs são recusadas).
+_base_: ../../a1.yaml
+
+variant: seg_mascara
+
+preprocess:
+  input: iris_mask
+
+train:
+  subset: with_geometry

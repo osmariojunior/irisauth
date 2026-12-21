@@ -1,0 +1,16 @@
+# Perfil PARALELO da extensão experimental post hoc de 20/11/2026 [EXTENSÃO, post hoc].
+# Plano: docs/registros/extensao_a1_20261120/PLANO.md. Comum aos blocos da extensão.
+#
+# É o perfil completo (mesmos dados reais, mesmas partições, mesmos pares, mesmos artefatos em
+# artifacts/full, inclusive o cache, os escores do sistema B e a trava do treino). Só os RESULTADOS
+# mudam de pasta: results/a1. O perfil herda "profile: full" de propósito: modelos e escores gravam
+# o perfil, e o código recusa ler arquivos de outro perfil.
+#
+# As variantes escritas sobre este perfil ficam em configs/variants/a1/. A análise do E1 do perfil
+# completo (configs/full.yaml) não as descobre: nem pelos arquivos de configs/variants/ (o _base_
+# delas é este arquivo), nem pelos marcadores de results/full/e1_variantes/ (os delas ficam em
+# results/a1/). A análise do E1 (irisauth.experiments.e1_analysis) não é rodada com este perfil.
+_base_: full.yaml
+
+paths:
+  results: results/a1

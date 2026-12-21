@@ -1,0 +1,10 @@
+# Ambiente .venv-cvrl (Python 3.11.0, macOS arm64, só CPU) dos comparadores do CVRL, bloco X07 da extensão de
+# 20/11/2026 (docs/registros/extensao_a1_20261120/X07_X08_comparadores_adicionais.md, seção 4.2, itens P1 a P15).
+# Download autorizado pelo autor em 20/11/2026 (PLANO.md da extensão, seção 8, adendo 1). Versões com hash em
+# requirements/cvrl.lock.txt.
+torch==2.15.0
+torchvision==0.29.2
+numpy==2.1.3
+pillow==13.0.0
+opencv-python-headless==5.0.0.93
+pyyaml==6.0.3

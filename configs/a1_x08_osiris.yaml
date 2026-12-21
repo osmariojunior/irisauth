@@ -1,0 +1,278 @@
+# Parâmetros do bloco X08 da extensão experimental post hoc de 20/11/2026 [EXTENSÃO, post hoc]:
+# OSIRIS v4.1 (comparador clássico de íris) em contêiner Docker ubuntu:16.04 (linux/arm64), nos mesmos pares do E1,
+# como reserva do X07.
+#
+# Especificação fixada por SHA-256 (seção 7 de docs/registros/extensao_a1_20261120/PLANO.md):
+#   docs/registros/extensao_a1_20261120/X07_X08_comparadores_adicionais.md (seções 4.1, 4.5 a 4.9, 4.11, 5 a 10)
+# É um plano de análise fixado em cópia local com hash antes dos escores (novos), sem registro externo. Nada aqui é
+# confirmatório. Arquivo exclusivo do bloco (seção 10 da especificação). Escrito por um agente de IA em 27/11/2026.
+#
+# SHA-256 completos. tests/test_protection_crypto.py recusa qualquer sequência de 64 hexadecimais num YAML de
+# configs/ que não esteja na lista de exceções do teste, e este arquivo não está nela (editar o teste não cabe a este
+# bloco). Por isso este arquivo guarda só PREFIXOS de 16 hexadecimais (64 bits), e o módulo confere o SHA-256 completo
+# de cada arquivo de terceiros contra o registro de chegada (downloads/chegada_github.json), cujo próprio prefixo está
+# aqui; o da especificação é conferido contra a seção 7 do PLANO.md (trava a). DESVIO DA ESPECIFICAÇÃO (seção 4.3,
+# item 2, "Os hashes vão para configs/..."): ver desvios.json do bloco.
+x08_osiris:
+  bloco: X08
+  especificacao: docs/registros/extensao_a1_20261120/X07_X08_comparadores_adicionais.md
+  especificacao_sha256_prefixo: 51c8c00c1b87eba9
+  plano: docs/registros/extensao_a1_20261120/PLANO.md
+  # Trava (b) da seção 9: data AAAA-MM-DD, igual ou posterior a 2026-11-20, de um adendo da seção 8 de PLANO.md que
+  # traga a mesma data e o nome x08_osiris. O adendo 32 (27/11/2026) põe o X08 em execução, mas não escreve o nome
+  # interno do módulo; o adendo que a trava procura é de quem coordena (roteiro, passo 0).
+  autorizacao_do_autor: "2026-11-27"
+  data_minima_autorizacao: "2026-11-20"
+  nome_no_adendo: x08_osiris
+  perfil_de_execucao: configs/full.yaml
+  pasta_resultados: x08_osiris
+  pasta_artefatos: x08_osiris
+
+  # Terceiros (seção 4.2, item X1), fora do repositório; caminhos relativos à raiz do projeto.
+  osiris:
+    repositorio: 5455945/Iris_Osiris
+    commit: 19744a8ed6e81a49a4ee24f3f09db96b39ec9b6a
+    pasta_codigo: ../terceiros/osiris/codigo
+    registro_de_chegada: docs/registros/extensao_a1_20261120/downloads/chegada_github.json
+    registro_de_chegada_sha256_prefixo: f6983e8b37c51c13
+    process_ini: data/process.ini
+    filtros: data/OsirisParam/filters.txt
+    pontos: data/OsirisParam/points.txt
+    # Os 19 arquivos de X1 (tamanho da seção 4.2 e prefixo do SHA-256 do registro de chegada).
+    arquivos:
+      - {caminho: src/OsiMain.cpp, bytes: 3634, sha256_prefixo: 0855f3249753e52f}
+      - {caminho: src/OsiManager.cpp, bytes: 25277, sha256_prefixo: 9d7314315684abfa}
+      - {caminho: src/OsiManager.h, bytes: 6285, sha256_prefixo: 58a379250964597d}
+      - {caminho: src/OsiEye.cpp, bytes: 12898, sha256_prefixo: cffb50c42422d2d6}
+      - {caminho: src/OsiEye.h, bytes: 8384, sha256_prefixo: 96d7dfeb7136eb0b}
+      - {caminho: src/OsiProcessings.cpp, bytes: 48475, sha256_prefixo: 64f5a7a179403998}
+      - {caminho: src/OsiProcessings.h, bytes: 11352, sha256_prefixo: 7d75b4e750532133}
+      - {caminho: src/OsiCircle.cpp, bytes: 3180, sha256_prefixo: 54a89ee3bca33745}
+      - {caminho: src/OsiCircle.h, bytes: 3087, sha256_prefixo: 0e123853f14f7463}
+      - {caminho: src/OsiStringUtils.h, bytes: 4547, sha256_prefixo: 7264d996fe42e215}
+      - {caminho: src/makefile, bytes: 323, sha256_prefixo: 8428cca35530e6a7}
+      - {caminho: data/OsirisParam/filters.txt, bytes: 9450, sha256_prefixo: e8b6d5b7015f730a}
+      - {caminho: data/OsirisParam/points.txt, bytes: 1708, sha256_prefixo: fe7453b307b06148}
+      - {caminho: data/process.ini, bytes: 2311, sha256_prefixo: 735661102d6d7a2b}
+      - {caminho: COPYING, bytes: 17987, sha256_prefixo: ba9ed2269151ad63}
+      - {caminho: LICENSE, bytes: 1064, sha256_prefixo: e8be69235da7324f}
+      - {caminho: README.md, bytes: 2287, sha256_prefixo: f0f059c796ca3faa}
+      - {caminho: AUTHORS, bytes: 116, sha256_prefixo: 6db98fd84b087a68}
+      - {caminho: CMakeLists.txt, bytes: 995, sha256_prefixo: 20c783e1e8be8a20}
+    itens:
+      X1: {download_autorizado: true}
+      X2: {download_autorizado: true}
+      X3: {download_autorizado: true}
+      X4: {download_autorizado: false}
+      X5: {download_autorizado: false}
+
+  # Listas de pares do CVRL (item D4 do X07, já na máquina), para a conferência externa (seções 4.10 e 4.11).
+  cvrl:
+    pasta_codigo: ../terceiros/cvrl/codigo
+    listas_de_pares:
+      thousand: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Thousand
+      lamp: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Lamp
+    arquivos:
+      - {caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Thousand/genuine.csv, bytes: 1620014, sha256_prefixo: b02432e06ac8a2be}
+      - {caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Thousand/imposter.csv, bytes: 17982014, sha256_prefixo: 48ddc22423387be4}
+      - {caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Lamp/genuine.csv, bytes: 2755634, sha256_prefixo: ea0cf28d05f59bc2}
+      - {caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Lamp/imposter.csv, bytes: 3011072, sha256_prefixo: 0f60ed66cb09eeff}
+
+  # Docker (seção 4.11). A construção é a única etapa com rede; toda execução do contêiner é com --network none.
+  docker:
+    binario: docker
+    imagem: osiris-x08
+    dockerfile: configs/a1_x08_osiris.Dockerfile
+    plataforma: linux/arm64
+    imagem_base: ubuntu:16.04
+    # O resumo da imagem base vem do registro de chegada de 20/11/2026 (o FROM do Dockerfile o fixa).
+    registro_imagem_base: docs/registros/extensao_a1_20261120/downloads/chegada_docker.json
+    registro_imagem_base_sha256_prefixo: 2f0915123d47c028
+    executavel: /osiris/osiris
+    lista_de_pacotes: /osiris/pacotes.txt
+    # Limite de memória da máquina virtual do Docker, conferido antes do piloto; o bloco roda sozinho, com a troca
+    # abaixo de 1 GB antes de cada etapa.
+    memoria_maxima_bytes: 6800000000
+    tempo_limite_construcao_s: 5400
+    tempo_limite_bloco_s: 3600
+    tempo_limite_curto_s: 120
+
+  # Execução do executável (seção 4.11).
+  execucao:
+    # Arquivos e pastas fixados pelo process.ini distribuído (valores sem alteração).
+    lista_de_imagens: process_CASIA-IrisV2.txt
+    pasta_de_imagens: CASIA-IrisV2
+    saidas:
+      parametros: {pasta: Output/CircleParameters, sufixo: _para.txt}
+      mascara_normalizada: {pasta: Output/NormalizedMasks, sufixo: _mano.bmp}
+      codigo: {pasta: Output/IrisCodes, sufixo: _code.bmp}
+    # As três chaves que gravariam imagem derivada ficam comentadas (seção 4.11); nada mais muda no arquivo.
+    chaves_comentadas: ["Save segmented images", "Save masks of iris", "Save normalized images"]
+    tamanho_do_bloco: 200
+    limite_infra_por_base: 10
+    relancamentos_por_queda: 1
+    # Na etapa conferir_casador (DESVIO DA ESPECIFICAÇÃO declarado no módulo): process.ini derivado do distribuído,
+    # com o processamento trocado para só a comparação e as entradas lidas de entrada/ (montagem somente leitura).
+    casamento:
+      arquivo_de_escores: Output/MatchingScores.txt
+      pasta_de_entrada: entrada
+
+  # Casador do projeto (seção 4.11).
+  casamento:
+    threads: 4
+    bloco: 8192
+    deslocamento_maximo: 10
+    tolerancia_executavel: 5.0e-6
+
+  # Regra de falha R-O (seção 4.11).
+  regras:
+    r_o:
+      motivos: [excecao, leitura, infra, mascara_vazia_nos_pontos]
+      descricao: >-
+        a imagem falha se o executável não gravou _code.bmp ou _mano.bmp para ela (excecao, com a mensagem guardada;
+        leitura, se os bytes não conferem com o content_sha256 do manifesto e a imagem nem entra na lista; infra, se
+        o executável cai duas vezes na mesma imagem) ou se a máscara normalizada não tem nenhum pixel válido nos
+        pontos de aplicação (mascara_vazia_nos_pontos). Par com máscara total vazia recebe NaN.
+
+  # Sementes (seção 4.9). Calculadas com numpy 2.1.3; o controle R0 recalcula.
+  sementes:
+    numero_do_bloco: 108
+    casador: 3341122291
+    determinismo: 3444294554
+    piloto: 816734938
+    segundo_codigo: 1228307218
+    x07: [2546276445, 1888937348, 1434511533, 3720083658]
+    repetition_seeds_20261215_8: [3224495823, 1751579679, 959147293, 1458860981, 71024565, 2478414784, 2140713566, 3693510407]
+
+  amostras:
+    pares_por_classe: 1000
+    imagens_determinismo: 200
+    # Seção 9: piloto de 60 imagens (20 por base, sorteio da seção 4.9).
+    imagens_piloto_por_base: 20
+    bases_na_ordem: [thousand, lamp, interval]
+    conjuntos_na_ordem: [thousand_test_fold0, thousand_test_fold1, thousand_test_fold2, thousand_test_fold3, thousand_test_fold4, interval_all, lamp_all]
+
+  # Regra de corte do X08 (seção 9 e adendo 32, item d): com o tempo do piloto, se a extração projetada nas três
+  # bases, mais a margem de casamento e análise ("menos de 2 h", seção 9), não couber até o prazo, o X08 inteiro é
+  # cortado, antes de qualquer escore.
+  corte:
+    prazo: "2026-11-30T23:59:59-03:00"
+    margem_horas: 2.0
+
+  # Incerteza (seção 4.8): a mesma do X07.
+  incerteza:
+    n_boot: 1000
+    ci_level: 0.95
+    semente_bootstrap: 20261215
+    n_folds: 5
+    n_individuos_fold: 200
+    sementes_conjuntas:
+      interval: 2140713566
+      lamp: 3693510407
+    metricas: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001", "fnmr@fmr=0.0001", "auc"]
+    metrica_ilustrativa: "fnmr@fmr=0.0001"
+    metricas_mesmo_lado: ["eer", "fnmr@fmr=0.001"]
+    impostores_mesmo_lado_por_fold: 3980000
+
+  # Conferência externa (seções 4.10 e 4.11): contra a Tabela VII, tolerância de 25% do valor publicado.
+  conferencia_externa:
+    contagens_esperadas:
+      thousand: {genuinos: 90000, impostores: 999000}
+      lamp: {genuinos: 153090, impostores: 167281}
+    tolerancia_relativa: 0.25
+    referencia:
+      osiris:
+        fonte: "Tabela VII"
+        thousand: {eer: 11.75, fte: 0.00}
+        lamp: {eer: 6.00, fte: 0.00}
+    tabela_viii:
+      osiris: {thousand: 11.75, lamp: 6.00}
+    aviso:
+      fator_fte: 2.0
+      acrescimo_pp: 0.5
+      fracao_infra_maxima: 0.001
+
+  # Leitura fixada (seção 7, com 7.10).
+  leitura:
+    fte_baixa: 0.01
+    fte_open_iris_thousand: 0.0778
+    eer_osiris_publicado_thousand: 11.75
+
+  # Saídas do X07 (já executado; adendo 15), lidas sem recalcular, para comum_todos de cinco sistemas e a síntese.
+  x07:
+    pasta_resultados: results/a1/x07_comparadores
+    pasta_artefatos: artifacts/a1/x07_comparadores
+    codigo_id_prefixo: adc696d50d886632
+    resumo_sha256_prefixo: 2519fb56b144a961
+
+  # Controles de regressão (seção 5): os mesmos valores publicados do X07.
+  controles:
+    tolerancia_taxas: 1.0e-12
+    r0:
+      e1: {delta_eer_pp: 1.0, n_boot: 1000, ci_level: 0.95, bootstrap_seed: 20261215, fmr_targets: [0.01, 0.001], nan_policy: reject}
+      paths_raw: data/raw
+    r1:
+      pares:
+        thousand_test_fold0: {pares: 7977997, genuinos: 17997, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold1: {pares: 7977990, genuinos: 17990, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold2: {pares: 7977990, genuinos: 17990, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold3: {pares: 7977987, genuinos: 17987, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold4: {pares: 7977988, genuinos: 17988, impostores: 7960000, imagens: 4000, individuos: 200}
+        interval_all: {pares: 2008932, genuinos: 8932, impostores: 2000000, imagens: 2639, individuos: 249}
+        lamp_all: {pares: 2153090, genuinos: 153090, impostores: 2000000, imagens: 16212, individuos: 411}
+      prefixos_sha256:
+        thousand_test_fold0: 4e1ba53f
+        thousand_test_fold1: cca04624
+        thousand_test_fold2: 4703f449
+        thousand_test_fold3: 6d52b4e3
+        thousand_test_fold4: 81b9a8fc
+        interval_all: afca54d7
+        lamp_all: 39612ea4
+      codes_prefixos_sha256: {thousand: 801ad9e4, interval: 3092d892, lamp: d288f997}
+    r2:
+      exemplos:
+        - {fold: 0, dataset: thousand, system: cnn, nan_policy: reject, metric: eer, value: 0.01881645728643216}
+        - {fold: 0, dataset: thousand, system: openiris, nan_policy: reject, metric: eer, value: 0.1255209201533589}
+        - {fold: 0, dataset: interval, system: openiris, nan_policy: reject, metric: eer, value: 0.01600985221674877}
+    r3:
+      folds_reject_pp:
+        - [-10.670446286692673, -13.541344171425868, -8.284053974169273]
+        - [-13.896609227348527, -16.61409420507137, -11.29820637779171]
+        - [-10.366870483602002, -13.070660746458246, -7.885076074691513]
+        - [-12.312842600169356, -15.029306054608146, -9.645000975953101]
+        - [-11.437294427440738, -14.338168210014091, -8.559859962295688]
+      agregado_reject_pp: [-11.736812605050659, -12.92659903271762, -10.593960669979518]
+      agregado_comum_pp: [1.2480447788177078, 1.0430982884576703, 1.4650676034333359]
+      interval_reject: [0.15337583470667265, 0.12864190899310027, 0.17440284544697732]
+      lamp_reject: [0.02736645164282448, 0.013522833628870445, 0.03983615180118657]
+    r4:
+      thousand:
+        vs_cnn: [-0.002705276949481367, -0.004422245339173602, -0.0010618904932221855]
+        vs_openiris: [-0.12007340299998796, -0.13149619646883196, -0.10834335616237876]
+      interval:
+        vs_cnn: [-0.08453929355041015, -0.09393927990496971, -0.07510031080502415]
+        vs_openiris: [0.0688365411562625, 0.046522928650587665, 0.08911085990691046]
+      lamp:
+        vs_cnn: [-0.027517395532039978, -0.03159752980782669, -0.023455734304973327]
+        vs_openiris: [-0.00015094388921549698, -0.013543563333887383, 0.012488918390495936]
+    r5:
+      exemplo: {fold: 0, politica: reject, chave: eer, limiar: 0.562238335609436}
+    r6:
+      imagens_sem_template: {thousand: [285, 360, 274, 324, 313], interval: 25, lamp: 362}
+      genuinos_sem_comparacao: {thousand: [2237, 2839, 2188, 2578, 2425], interval: 143, lamp: 4864}
+      impostores_sem_comparacao: {thousand: [1094418, 1368964, 1053637, 1237833, 1197642], interval: 37824, lamp: 88502}
+    r8:
+      impostores_por_fold: 3980000
+      eer_a_reject: 0.025815121132866613
+      a_menos_b_reject: [-0.11178160435976917, -0.1237712331697729, -0.10051115031487778]
+      a_menos_b_comum: [0.017455470748660242, 0.015050801840637498, 0.019640560815977218]
+
+  # Entradas registradas (seção 4.1), relativas à raiz do projeto.
+  entradas:
+    resultados_e1: results/full/e1/csv
+    impostores_por_lado: results/full/complementar/e1_uso/impostores_por_lado.csv
+    limiares_b_validacao: results/full/complementar/e1_alcance/limiares_b_validacao.csv
+    escores_b_validacao: artifacts/full/complementar/e1_alcance/scores_openiris_thousand_val_fold{k}.npz
+    variante_r4: resnet50
+    arvores_registradas: [results/full/e1, results/full/e2, artifacts/full/e1, artifacts/full/e2, artifacts/full/openiris]
+    arvores_complementares: [results/full/complementar, artifacts/full/complementar]

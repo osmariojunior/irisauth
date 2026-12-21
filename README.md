@@ -98,9 +98,13 @@ de apresentação nem de vivacidade; o detector não faz parte do fluxo de cadas
 O experimento-ponte (`irisauth.experiments.ponte_*`) reproduz, no código novo, a prova de conceito
 anterior (identificação em conjunto fechado).
 
-As análises de extensão feitas depois dos experimentos (outros comparadores, outros esquemas de
-proteção, registros sem blockchain, rede com consenso entre validadores, bases externas) dependem
-de especificações e autorizações da pesquisa original e não fazem parte desta versão.
+**Análises post hoc do E1.** O código das análises feitas depois dos resultados principais (origem das
+falhas do open-iris, variante com o maior contorno, outros comparadores segmentados, réplicas de
+treino, rede sobre a íris localizada, oclusão e bases externas) está em
+`irisauth.experiments.complementar` e `irisauth.experiments.a1`. O que cada módulo faz, e o que ficou
+de fora, está em [`docs/analises_post_hoc.md`](docs/analises_post_hoc.md). As extensões do E2 (outros
+esquemas de proteção, registros sem blockchain e rede com consenso entre validadores) não fazem parte
+desta versão.
 
 **Princípios de execução**, mantidos no código:
 
@@ -131,6 +135,7 @@ perfil `configs/full.yaml` (`make full-status`, `make full-train FOLDS=0`, `make
 
 ```
 configs/            base.yaml (parâmetros), smoke.yaml, full.yaml, testnet.yaml e variants/
+docs/               guia das análises post hoc
 data/               README.md (como obter e preparar as bases); o resto não é versionado
 src/irisauth/
   data/             índice, partições por indivíduo, pares, pré-processamento, gerador sintético
@@ -141,7 +146,7 @@ src/irisauth/
   chain/            nó Hardhat, cliente web3.py do contrato, guarda de RPC e carteira
   mvp/              serviço de cadastro, verificação, revogação, reemissão e auditoria; CLI
   app/              aplicação de demonstração (Streamlit)
-  experiments/      E1, E2, E3 e experimento-ponte
+  experiments/      E1, E2, E3, experimento-ponte e análises post hoc do E1 (complementar/ e a1/)
   testnet/          ferramentas para rede de teste pública (com travas de segurança; opcionais)
 blockchain/         projeto Hardhat: contracts/IrisRegistry.sol, testes, relatório de gás
 scripts/            fumaça, execução com dados reais, congelamento do código, demonstração, relatório de ambiente

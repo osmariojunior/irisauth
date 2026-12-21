@@ -1,0 +1,490 @@
+# Parâmetros do bloco X07 da extensão experimental post hoc de 20/11/2026 [EXTENSÃO, post hoc]:
+# comparadores HDBIF e ArcIris do repositório CVRL/OpenSourceIrisRecognition nos mesmos pares do E1.
+#
+# Especificação fixada por SHA-256 (seção 7 de docs/registros/extensao_a1_20261120/PLANO.md):
+#   docs/registros/extensao_a1_20261120/X07_X08_comparadores_adicionais.md
+# É um plano de análise fixado em cópia local com hash antes dos escores novos, sem registro externo. Nada aqui é
+# confirmatório. Arquivo exclusivo do bloco (seção 10 da especificação): nenhum outro bloco o edita.
+#
+# Os SHA-256 dos arquivos de terceiros e dos pesos vêm dos registros de chegada de 20/11/2026
+# (docs/registros/extensao_a1_20261120/downloads/chegada_github.json e chegada_drive.json). Toda linha com um SHA-256
+# tem a chave com "sha256" no nome (tests/test_protection_crypto.py confere).
+x07_comparadores:
+  bloco: X07
+  especificacao: docs/registros/extensao_a1_20261120/X07_X08_comparadores_adicionais.md
+  especificacao_sha256: 51c8c00c1b87eba98bf39c84fd9348de3df3e9d1f427e107e68274b3f29dc0bc
+  plano: docs/registros/extensao_a1_20261120/PLANO.md
+  # Trava (b) da seção 9: data AAAA-MM-DD, igual ou posterior a 2026-11-20, de um adendo da seção 8 de PLANO.md que
+  # traga a mesma data e o nome x07_comparadores. A autorização dos downloads é o adendo 1 (20/11/2026).
+  autorizacao_do_autor: "2026-11-20"
+  data_minima_autorizacao: "2026-11-20"
+  nome_no_adendo: x07_comparadores
+  perfil_de_execucao: configs/full.yaml
+
+  # Saídas (seção 6): results/a1/x07_comparadores/ e artifacts/a1/x07_comparadores/, derivadas de
+  # Path(cfg.paths.results).parent / "a1" e Path(cfg.paths.artifacts).parent / "a1".
+  pasta_resultados: x07_comparadores
+  pasta_artefatos: x07_comparadores
+
+  # Terceiros (seção 4.2), fora do repositório; caminhos relativos à raiz do projeto.
+  cvrl:
+    repositorio: CVRL/OpenSourceIrisRecognition
+    commit: 90a72ff7d71428c3e773bb28848051e4b17e38a7
+    pasta_codigo: ../terceiros/cvrl/codigo
+    pasta_pesos: ../terceiros/cvrl/pesos
+    pastas_metodo:
+      hdbif: methods/HDBIF/Python
+      arciris: methods/ArcIris/Python
+    # Os únicos .py permitidos em cada pasta de método (seção 4.3, item 7; controle I1).
+    py_permitidos:
+      hdbif: [hdbif.py, modules/irisRecognition.py, modules/network.py, modules/utils.py, modules/transform.py]
+      arciris: [arciris.py, modules/irisRecognition.py, modules/network.py, modules/utils.py, modules/transform.py]
+    configuracao:
+      hdbif: cfg.yaml
+      arciris: cfg_baseline.yaml
+    listas_de_pares:
+      thousand: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Thousand
+      lamp: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Lamp
+    # Pesos por método: chave da configuração do CVRL -> arquivo em pasta_pesos.
+    pesos_por_metodo:
+      hdbif:
+        mask_model_path: hdbif/nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth
+        circle_model_path: arciris/resnet18-1543-0.047488-maskIoU-0.934494.pth
+        recog_bsif_dir: hdbif
+      arciris:
+        circle_model_path: arciris/resnet18-1543-0.047488-maskIoU-0.934494.pth
+        nn_model_path: arciris/ResNet100_154000.pt
+    # Arquivo carregado por torch.jit.load (TorchScript): só a lista de membros é gravada antes de carregar.
+    torchscript: [hdbif/ICAtextureFilters_17x17_5bit.pt]
+    # D1 a D4: caminho no repositório, tamanho e SHA-256 do registro de chegada.
+    arquivos_sha256:
+      - caminho: methods/HDBIF/Python/modules/irisRecognition.py
+        item: D1
+        bytes: 26475
+        sha256: 15f2165dbf5771d59db506a5c4fceea00bfa1cd6dc29bf6dcb51101de6d6e72b
+      - caminho: methods/HDBIF/Python/modules/network.py
+        item: D1
+        bytes: 6613
+        sha256: a33214692785253db31be1aa9b4963715a1069532f2c3df08b89f3c3d58a2293
+      - caminho: methods/HDBIF/Python/modules/utils.py
+        item: D1
+        bytes: 866
+        sha256: e04bb28e3f657131b7e25804438587785cda086a71533e9fa738bb1a387a84e4
+      - caminho: methods/HDBIF/Python/modules/transform.py
+        item: D1
+        bytes: 801
+        sha256: 3cedb1d5f62f9f918f97c4ef4ec6f048865bc92040067050e5ffa9cc100417a7
+      - caminho: methods/HDBIF/Python/cfg.yaml
+        item: D1
+        bytes: 646
+        sha256: bf5d96d4f16af29c829cc0dd0d887332e4f3d7bbcbe826e4fb7a8d29bcfcadf6
+      - caminho: methods/HDBIF/Python/hdbif.py
+        item: D1
+        bytes: 3308
+        sha256: 0620a8a72cfc7cf0ba5dd5a7d3bef7e7b0d8d268c220c6af9cfa686ca1b7e086
+      - caminho: methods/HDBIF/Python/readme.md
+        item: D1
+        bytes: 1233
+        sha256: 3d0763c62b1e60c80115333bd0cf0a84729fa496ce3ecf6d6948ce170c6f5247
+      - caminho: methods/HDBIF/Python/minimal_environment.yml
+        item: D1
+        bytes: 163
+        sha256: 508940fd48fbb658165444aa6c37d6d6017cf5517e87fed7559e0a458903e2f5
+      - caminho: methods/HDBIF/Python/macos_environment.yml
+        item: D1
+        bytes: 2844
+        sha256: 08e80e744857b1e565749b943250c0d3a56a5e3102a2fc2b0380c9493bd9d95d
+      - caminho: methods/HDBIF/Python/models/readme.txt
+        item: D1
+        bytes: 120
+        sha256: 9ee715e67b5be389162d02fb6818511821f4dbf67265a6035f77e271b20a27c9
+      - caminho: methods/HDBIF/Python/filters_pt/readme.txt
+        item: D1
+        bytes: 127
+        sha256: 1aa4e1f575b3c2b1b976982d56a41542d78344d2e114974d4ac2ed939021d0ab
+      - caminho: methods/HDBIF/Python/data/synthetic1.png
+        item: D1
+        bytes: 159372
+        sha256: 6d1c58f43445decfce6c6ffa2cf6e9b138864a14e5b052de3889ac333bafaa7a
+      - caminho: methods/HDBIF/Python/data/synthetic2.png
+        item: D1
+        bytes: 143996
+        sha256: e4d1e9db62bf4c813558ff50405361eae03b3f9d1c462f28424c73ee6cbfb0eb
+      - caminho: methods/HDBIF/Python/data/synthetic3.png
+        item: D1
+        bytes: 138201
+        sha256: 135d2b83e35730c7fd4298424fa2ea194a3e2c1174bee34f75bbc43bbffdac63
+      - caminho: methods/ArcIris/Python/modules/irisRecognition.py
+        item: D2
+        bytes: 9836
+        sha256: cca1e34e6203ad13995dd66e90bab04144ec3b319ac0c08843e50e7a4acda344
+      - caminho: methods/ArcIris/Python/modules/network.py
+        item: D2
+        bytes: 13404
+        sha256: de7f0cb796ebf4be02818c704d7e3afa0047dc09719b131b37cb8c26c42dd327
+      - caminho: methods/ArcIris/Python/modules/utils.py
+        item: D2
+        bytes: 1408
+        sha256: 67b25b178be359a8e14915bbf46642ba444b84d151baa1d60f6bcb3bc5477115
+      - caminho: methods/ArcIris/Python/modules/transform.py
+        item: D2
+        bytes: 766
+        sha256: d74d397e0db308d9d5a6d6a0b272f8746e0197ddbdf55ca638c0efd50f89bbb8
+      - caminho: methods/ArcIris/Python/cfg_baseline.yaml
+        item: D2
+        bytes: 616
+        sha256: e5372bbca61c3960a2005597cbd8847afa8517f339eed834faa963f92175f35d
+      - caminho: methods/ArcIris/Python/arciris.py
+        item: D2
+        bytes: 2307
+        sha256: e2a803087520d18b0fcf4e8bcbff6167b4ccc0cb8f8f6d035a1ba6f026fc8481
+      - caminho: methods/ArcIris/Python/readme.md
+        item: D2
+        bytes: 1165
+        sha256: a7fafce0c381d84c7e03c1ff47c4bea14bc0b8f7f273a368e12209f1c42bd1ee
+      - caminho: methods/ArcIris/Python/minimal_environment.yml
+        item: D2
+        bytes: 163
+        sha256: 508940fd48fbb658165444aa6c37d6d6017cf5517e87fed7559e0a458903e2f5
+      - caminho: methods/ArcIris/Python/macos_environment.yml
+        item: D2
+        bytes: 2844
+        sha256: 08e80e744857b1e565749b943250c0d3a56a5e3102a2fc2b0380c9493bd9d95d
+      - caminho: methods/ArcIris/Python/models/readme.txt
+        item: D2
+        bytes: 120
+        sha256: a50fe948a490a7be5784c50cd031689771ecb9e85735dfe4228c4f5b0f7a5de5
+      - caminho: methods/ArcIris/Python/data/synthetic1.png
+        item: D2
+        bytes: 159372
+        sha256: 6d1c58f43445decfce6c6ffa2cf6e9b138864a14e5b052de3889ac333bafaa7a
+      - caminho: methods/ArcIris/Python/data/synthetic2.png
+        item: D2
+        bytes: 143996
+        sha256: e4d1e9db62bf4c813558ff50405361eae03b3f9d1c462f28424c73ee6cbfb0eb
+      - caminho: methods/ArcIris/Python/data/synthetic3.png
+        item: D2
+        bytes: 138201
+        sha256: 135d2b83e35730c7fd4298424fa2ea194a3e2c1174bee34f75bbc43bbffdac63
+      - caminho: methods/ArcIris/Python/templates/synthetic1_tmpl.npz
+        item: D2
+        bytes: 2154
+        sha256: 0addf9ae9a9fe68c310ed6cb7106add1e9ee81f7bbb2ebd9d6358776aa31185c
+      - caminho: methods/ArcIris/Python/templates/synthetic2_tmpl.npz
+        item: D2
+        bytes: 2153
+        sha256: 2b3aea1f646b39570c99d7b14e052d12d8f9a22f3fb6ce599015d72d387a7cf1
+      - caminho: methods/ArcIris/Python/templates/synthetic3_tmpl.npz
+        item: D2
+        bytes: 2148
+        sha256: e6b05f394e676187b93a865c6714c044d11cd8a26f0fe5c037b04a2ff4acb420
+      - caminho: README.md
+        item: D3
+        bytes: 29255
+        sha256: c0625fda242f03b2360bbe26622d1bd12aa402478b08942ebb564378d1648eb9
+      - caminho: evaluations/paper-evaluation-comparison-pairs/README.md
+        item: D4
+        bytes: 3435
+        sha256: ceeae7f9dd9eb9c1e1ea1756cf2f2dc3f724c0f7fab6278f5ea6e2718172eb4d
+      - caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Thousand/genuine.csv
+        item: D4
+        bytes: 1620014
+        sha256: b02432e06ac8a2be5f4707da171ec81950109abd6f0d3827dfee4ae93d56e4f1
+      - caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Thousand/imposter.csv
+        item: D4
+        bytes: 17982014
+        sha256: 48ddc22423387be4cf1a9495e35fdaab0692d3723f4e5fbd1bca50fa0be54321
+      - caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Lamp/genuine.csv
+        item: D4
+        bytes: 2755634
+        sha256: ea0cf28d05f59bc228ecba0b1c969ea6fe29a969e48eab6dbafe71ed6cd59ddc
+      - caminho: evaluations/paper-evaluation-comparison-pairs/CASIA-Iris-Lamp/imposter.csv
+        item: D4
+        bytes: 3011072
+        sha256: 0f60ed66cb09eeff744ef64ff248c476b4a9a2575cc03e3ff7243f552f289b7e
+    # D5 a D8: arquivo em pasta_pesos, tamanho e SHA-256 do registro de chegada (o Drive não publica hash).
+    pesos_sha256:
+      - arquivo: hdbif/nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth
+        item: D5
+        bytes: 20693985
+        sha256: 76b0fb5f70390c70b72d30e90ecf5711f2d6624db4e885d15b142cdf98470965
+      - arquivo: arciris/resnet18-1543-0.047488-maskIoU-0.934494.pth
+        item: D6
+        bytes: 44813361
+        sha256: aa333cbdd321785b10feedf41d9608d14d73fcf900b627b0611f08e69a1cad64
+      - arquivo: arciris/ResNet100_154000.pt
+        item: D7
+        bytes: 344084999
+        sha256: 466014be7723eb0b1a741dcff5a0c8ae51d1918818a6b021952f9c4ccd443f8f
+      - arquivo: hdbif/ICAtextureFilters_17x17_5bit.pt
+        item: D8
+        bytes: 13380
+        sha256: 1d61b594905e38bacb6d2a1a104d256e2ac4222144bea022d470ee3574ea2a80
+    itens:
+      D1: {download_autorizado: true}
+      D2: {download_autorizado: true}
+      D3: {download_autorizado: true}
+      D4: {download_autorizado: true}
+      D5: {download_autorizado: true}
+      D6: {download_autorizado: true}
+      D7: {download_autorizado: true}
+      D8: {download_autorizado: true}
+      P1_a_P15: {download_autorizado: true}
+      O1: {download_autorizado: false}
+      O3: {download_autorizado: false}
+
+  # Ambiente separado (seção 4.3, item 5).
+  # ADENDO 2 (seção 8 de PLANO.md, regras corrigidas do X07, item 2): o perfil do sandbox-exec fica como está, sem
+  # escrita em /tmp; o aviso "OMP: Warning #179" do libomp é esperado em todo lançamento e não é falha.
+  ambiente:
+    python: .venv-cvrl/bin/python
+    lock: requirements/cvrl.lock.txt
+    sandbox_exec: /usr/bin/sandbox-exec
+    threads: 2
+    cv2_threads: 1
+
+  # Valores esperados das configurações publicadas (controle I6). Os caminhos são trocados pelo trabalhador.
+  configuracao_esperada:
+    hdbif:
+      mask_model_path: "./models/nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth"
+      circle_model_path: "./models/resnet18-1543-0.047488-maskIoU-0.934494.pth"
+      cuda: false
+      polar_height: 64
+      polar_width: 512
+      recog_filter_size: "17"
+      recog_num_filters: "5"
+      recog_max_shift: 16
+      recog_bsif_dir: "./filters_pt/finetuned_bsif_eyetracker_data/"
+      threshold_frac_avg_bits: 0
+      score_norm: false
+    arciris:
+      circle_model_path: "./models/resnet18-1543-0.047488-maskIoU-0.934494.pth"
+      nn_model_path: "./models/ResNet100_154000.pt"
+      cuda: false
+      polar_height: 64
+      polar_width: 512
+      minimum_pupil_radius: 12
+      minimum_iris_radius: 16
+
+  # Regras de falha (seção 4.5).
+  regras:
+    r_a:
+      raio_pupila_minimo: 12
+      raio_iris_minimo: 16
+      razao_minima: 0.1
+      razao_maxima: 0.8
+      centros_maximo: 0.5
+    r_h:
+      raio_pupila_maximo_rejeitado: 12
+      raio_iris_maximo_rejeitado: 16
+      razao_minima: 0.1
+      razao_maxima: 0.75
+      centros_maximo: 0.5
+      fracao_mascara_minima: 0.10
+      limiar_mascara: 127.5
+    v_a4:
+      raio_pupila_maximo_rejeitado: 12
+      raio_iris_maximo_rejeitado: 16
+      razao_minima: 0.1
+      razao_maxima: 0.8
+      area_relativa_minima: 0.1
+      centros_maximo: 0.5
+
+  # Extração (seção 4.4).
+  extracao:
+    tamanho_do_bloco: 200
+    limite_infra_por_base: 10
+    relancamentos_por_bloco: 1
+    ordem_de_extracao:
+      - [arciris, thousand]
+      - [hdbif, thousand]
+      - [arciris, lamp]
+      - [hdbif, lamp]
+      - [arciris, interval]
+      - [hdbif, interval]
+
+  # Casamento (seção 4.6 e seção 9).
+  casamento:
+    threads: 4
+    bloco_hdbif: 64
+    bloco_arciris: 65536
+    max_shift: 16
+
+  # Sementes (seção 4.9). Calculadas com numpy 2.1.3; o controle R0 recalcula.
+  sementes:
+    numero_do_bloco: 107
+    i10_i11: 2546276445
+    i12: 1888937348
+    piloto: 1434511533
+    segundo_codigo: 3720083658
+    x08: [3341122291, 3444294554, 816734938, 1228307218]
+    repetition_seeds_20261215_8: [3224495823, 1751579679, 959147293, 1458860981, 71024565, 2478414784, 2140713566, 3693510407]
+
+  amostras:
+    pares_por_classe: 1000
+    imagens_determinismo: 200
+    imagens_piloto: 20
+    bases_na_ordem: [thousand, lamp, interval]
+    conjuntos_na_ordem: [thousand_test_fold0, thousand_test_fold1, thousand_test_fold2, thousand_test_fold3, thousand_test_fold4, interval_all, lamp_all]
+
+  # Incerteza (seção 4.8).
+  incerteza:
+    n_boot: 1000
+    ci_level: 0.95
+    semente_bootstrap: 20261215
+    n_folds: 5
+    n_individuos_fold: 200
+    sementes_conjuntas:
+      interval: 2140713566
+      lamp: 3693510407
+    metricas: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001", "fnmr@fmr=0.0001", "auc"]
+    metrica_ilustrativa: "fnmr@fmr=0.0001"
+    metricas_semregra: ["eer", "fnmr@fmr=0.001"]
+    metricas_mesmo_lado: ["eer", "fnmr@fmr=0.001"]
+    impostores_mesmo_lado_por_fold: 3980000
+
+  # Regra de corte (seção 9).
+  corte:
+    limite_horas: 24
+    # Passos, na ordem: 2. HDBIF no Lamp; 3. ArcIris no Lamp; 4. o Interval nos dois comparadores; 5. HDBIF no
+    # Thousand (o passo 1, o X08 inteiro, não entra na extração projetada T).
+    ordem:
+      - [[hdbif, lamp]]
+      - [[arciris, lamp]]
+      - [[arciris, interval], [hdbif, interval]]
+      - [[hdbif, thousand]]
+
+  # Conferência externa (seção 4.10).
+  conferencia_externa:
+    contagens_esperadas:
+      thousand: {genuinos: 90000, impostores: 999000}
+      lamp: {genuinos: 153090, impostores: 167281}
+    tolerancias_pp:
+      arciris: 0.10
+      hdbif_semregra: 0.25
+      openiris: 0.15
+    referencia:
+      hdbif_semregra:
+        fonte: "Tabela III, coluna Python"
+        thousand: {eer: 3.3814, fnmr_fmr_0_001: 11.2047, fnmr_fmr_0_0001: 24.3348}
+        lamp: {eer: 1.5164, fnmr_fmr_0_001: 3.3004, fnmr_fmr_0_0001: 6.5047}
+      hdbif:
+        fonte: "Tabela III, coluna C++ (sem veredito)"
+        thousand: {eer: 3.2566, fnmr_fmr_0_001: 10.7664, fnmr_fmr_0_0001: 24.4664}
+        lamp: {eer: 1.4313, fnmr_fmr_0_001: 3.1151, fnmr_fmr_0_0001: 6.3199}
+      arciris:
+        fonte: "Tabela IV, coluna Python"
+        thousand: {eer: 1.3202, fnmr_fmr_0_001: 3.3890, fnmr_fmr_0_0001: 5.7950}
+        lamp: {eer: 0.7018, fnmr_fmr_0_001: 1.1863, fnmr_fmr_0_0001: 1.8367}
+      openiris:
+        fonte: "Tabela VII"
+        thousand: {eer: 0.57, fnmr_fmr_0_001: 0.80, fnmr_fmr_0_0001: 1.14, fte: 12.18}
+        lamp: {eer: 0.22, fnmr_fmr_0_001: 0.29, fnmr_fmr_0_0001: 0.53, fte: 3.34}
+    # Tabela VII (falhas descartadas) e VIII (falha como não correspondência), em %, só ao lado e sem veredito.
+    tabela_vii:
+      hdbif: {thousand: {eer: 3.26, fte: 0.43}, lamp: {eer: 1.43, fte: 0.26}}
+      arciris: {thousand: {eer: 1.32, fte: 0.60}, lamp: {eer: 0.70, fte: 0.62}}
+    tabela_viii:
+      hdbif: {thousand: 3.51, lamp: 1.60}
+      arciris: {thousand: 1.69, lamp: 1.16}
+      openiris: {thousand: 11.31, lamp: 2.88}
+    # Aviso de falha local (seção 4.10): 2 × FTE publicada + 0,5 p.p.; falhas por exceção, leitura ou infra > 0,1%.
+    aviso:
+      fator_fte: 2.0
+      acrescimo_pp: 0.5
+      fracao_infra_maxima: 0.001
+
+  # Leitura fixada (seção 7).
+  leitura:
+    fte_baixa: 0.01
+    fte_open_iris_thousand: 0.0778
+    n_imagens_thousand: 20000
+    falhas_open_iris_thousand: 1556
+    eer_a_publicado: {thousand: 0.0202, interval: 0.1694, lamp: 0.0593}
+    eer_a_mesmo_lado: 0.0258
+    fte_b_publicada: {lamp: 0.0223, interval: 0.0095}
+    x08_motivo_nao_execucao: "depende do Docker Desktop, que não estava ativo quando o X07 foi implementado, e é o primeiro corte do plano"
+
+  # Controles de regressão (seção 5). Tolerância de contagens 0; de taxas e limites de intervalo 1e-12.
+  controles:
+    tolerancia_taxas: 1.0e-12
+    tolerancia_i7_rad: 0.01
+    tolerancia_i9_px: 1.0e-4
+    tolerancia_i10: 1.0e-12
+    # ADENDO 2 (seção 8 de PLANO.md, regras corrigidas do X07, item 1): a tolerância do I11 não muda; ela vale contra
+    # matchVectors chamada com cópias em float64 dos vetores gravados. A chamada em float32 é só descritiva.
+    tolerancia_i11_rad: 1.0e-6
+    r0:
+      e1: {delta_eer_pp: 1.0, n_boot: 1000, ci_level: 0.95, bootstrap_seed: 20261215, fmr_targets: [0.01, 0.001], nan_policy: reject}
+      paths_raw: data/raw
+    r1:
+      pares:
+        thousand_test_fold0: {pares: 7977997, genuinos: 17997, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold1: {pares: 7977990, genuinos: 17990, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold2: {pares: 7977990, genuinos: 17990, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold3: {pares: 7977987, genuinos: 17987, impostores: 7960000, imagens: 4000, individuos: 200}
+        thousand_test_fold4: {pares: 7977988, genuinos: 17988, impostores: 7960000, imagens: 4000, individuos: 200}
+        interval_all: {pares: 2008932, genuinos: 8932, impostores: 2000000, imagens: 2639, individuos: 249}
+        lamp_all: {pares: 2153090, genuinos: 153090, impostores: 2000000, imagens: 16212, individuos: 411}
+      prefixos_sha256:
+        thousand_test_fold0: 4e1ba53f
+        thousand_test_fold1: cca04624
+        thousand_test_fold2: 4703f449
+        thousand_test_fold3: 6d52b4e3
+        thousand_test_fold4: 81b9a8fc
+        interval_all: afca54d7
+        lamp_all: 39612ea4
+      codes_prefixos_sha256: {thousand: 801ad9e4, interval: 3092d892, lamp: d288f997}
+    r2:
+      exemplos:
+        - {fold: 0, dataset: thousand, system: cnn, nan_policy: reject, metric: eer, value: 0.01881645728643216}
+        - {fold: 0, dataset: thousand, system: openiris, nan_policy: reject, metric: eer, value: 0.1255209201533589}
+        - {fold: 0, dataset: interval, system: openiris, nan_policy: reject, metric: eer, value: 0.01600985221674877}
+    r3:
+      folds_reject_pp:
+        - [-10.670446286692673, -13.541344171425868, -8.284053974169273]
+        - [-13.896609227348527, -16.61409420507137, -11.29820637779171]
+        - [-10.366870483602002, -13.070660746458246, -7.885076074691513]
+        - [-12.312842600169356, -15.029306054608146, -9.645000975953101]
+        - [-11.437294427440738, -14.338168210014091, -8.559859962295688]
+      agregado_reject_pp: [-11.736812605050659, -12.92659903271762, -10.593960669979518]
+      agregado_comum_pp: [1.2480447788177078, 1.0430982884576703, 1.4650676034333359]
+      interval_reject: [0.15337583470667265, 0.12864190899310027, 0.17440284544697732]
+      lamp_reject: [0.02736645164282448, 0.013522833628870445, 0.03983615180118657]
+    r4:
+      thousand:
+        vs_cnn: [-0.002705276949481367, -0.004422245339173602, -0.0010618904932221855]
+        vs_openiris: [-0.12007340299998796, -0.13149619646883196, -0.10834335616237876]
+      interval:
+        vs_cnn: [-0.08453929355041015, -0.09393927990496971, -0.07510031080502415]
+        vs_openiris: [0.0688365411562625, 0.046522928650587665, 0.08911085990691046]
+      lamp:
+        vs_cnn: [-0.027517395532039978, -0.03159752980782669, -0.023455734304973327]
+        vs_openiris: [-0.00015094388921549698, -0.013543563333887383, 0.012488918390495936]
+    r5:
+      exemplo: {fold: 0, politica: reject, chave: eer, limiar: 0.562238335609436}
+    r6:
+      imagens_sem_template: {thousand: [285, 360, 274, 324, 313], interval: 25, lamp: 362}
+      genuinos_sem_comparacao: {thousand: [2237, 2839, 2188, 2578, 2425], interval: 143, lamp: 4864}
+      impostores_sem_comparacao: {thousand: [1094418, 1368964, 1053637, 1237833, 1197642], interval: 37824, lamp: 88502}
+    r8:
+      impostores_por_fold: 3980000
+      eer_a_reject: 0.025815121132866613
+      a_menos_b_reject: [-0.11178160435976917, -0.1237712331697729, -0.10051115031487778]
+      a_menos_b_comum: [0.017455470748660242, 0.015050801840637498, 0.019640560815977218]
+
+  # Entradas registradas (seção 4.1), relativas à raiz do projeto.
+  entradas:
+    resultados_e1: results/full/e1/csv
+    impostores_por_lado: results/full/complementar/e1_uso/impostores_por_lado.csv
+    limiares_b_validacao: results/full/complementar/e1_alcance/limiares_b_validacao.csv
+    escores_b_validacao: artifacts/full/complementar/e1_alcance/scores_openiris_thousand_val_fold{k}.npz
+    variante_r4: resnet50
+    arvores_registradas: [results/full/e1, results/full/e2, artifacts/full/e1, artifacts/full/e2, artifacts/full/openiris]
+    arvores_complementares: [results/full/complementar, artifacts/full/complementar]
+
+  # Conferência por segundo código (seção 10; seção 9, ordem, passo 3: SHA-256 registrado antes da execução oficial).
+  # Escrito por agente de IA em 21/11/2026 e exercitado só em dados fabricados; o módulo não lê estas duas chaves.
+  # Qualquer mudança no arquivo exige novo registro, com o motivo, antes da execução oficial.
+  conferencia_segundo_codigo: docs/registros/extensao_a1_20261120/x07/conferencia/segundo_codigo_x07.py
+  segundo_codigo_sha256: d5d14d113f6dc9acdb43f787f40e044ff2770e0974ee3c1aa0d6cd4d5feb5084

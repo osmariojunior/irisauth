@@ -1,0 +1,18 @@
+# Bloco X03 da extensão de 20/11/2026, braço S1 (seg_recorte) [EXTENSÃO, post hoc].
+# Especificação: docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md (seções 4.4.1, 4.5 e 10.1).
+#
+# A mesma CNN do sistema A, com a mesma receita, sobre um quadrado em torno da íris localizada pelo open-iris
+# (geometria do X02), reamostrado para 150x150 (cache de artifacts/full/a1/x03_segcache/). Treino e pares de
+# validação só com as imagens que têm geometria (campo tem_geometria do arquivo lateral do cache segmentado).
+# Nenhum hiperparâmetro muda: os da receita foram fixados para o olho inteiro e não são reajustados.
+# Saídas: artifacts/full/e1_variantes/seg_recorte/fold<K>/ e results/a1/e1_variantes/seg_recorte/.
+# Avaliação sempre com --steps embed score_a metrics (latency e score_a_all_epochs são recusadas).
+_base_: ../../a1.yaml
+
+variant: seg_recorte
+
+preprocess:
+  input: iris_crop
+
+train:
+  subset: with_geometry

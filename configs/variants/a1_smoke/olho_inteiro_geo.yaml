@@ -1,0 +1,14 @@
+# Perfil de FUMAÇA (dados sintéticos; só o encanamento, os números não são resultado). Bloco X03 da extensão de 20/11/2026, braço C (olho_inteiro_geo), controle do efeito de tirar imagens do treino
+# [EXTENSÃO, post hoc]. Especificação: docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md
+# (seções 4.5 e 4.8).
+#
+# A mesma CNN do sistema A sobre o olho inteiro (cache registrado de artifacts/smoke/cache/), treinada só com as
+# imagens que têm geometria e com a seleção do modelo nos pares de validação com geometria, como S1 e S2. Na
+# avaliação, todas as imagens recebem embedding. Fold de índice 0; folds 1 a 4 só pela regra 4.8.
+# Saídas: artifacts/smoke/e1_variantes/olho_inteiro_geo/fold<K>/ e results/smoke/a1/e1_variantes/olho_inteiro_geo/.
+_base_: ../../a1_smoke.yaml
+
+variant: olho_inteiro_geo
+
+train:
+  subset: with_geometry

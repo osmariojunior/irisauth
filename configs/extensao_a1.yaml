@@ -1,0 +1,311 @@
+# Parâmetros dos blocos da extensão experimental post hoc de 20/11/2026 [EXTENSÃO, post hoc].
+# Plano: docs/registros/extensao_a1_20261120/PLANO.md. Uma seção por bloco, com o campo
+# especificacao_sha256 (o SHA-256 da especificação fixada do bloco). Este arquivo é copiado com o
+# código na cópia congelada. Depois de fixada a especificação, um valor daqui só muda por adendo
+# datado na seção 8 do plano.
+
+# ------------------------------------------------------------------------------------------------
+# X01: variação entre treinos do sistema A, medida com réplicas de treino de outra semente.
+# Especificação: docs/registros/extensao_a1_20261120/X01_replicas_de_treino.md.
+# ------------------------------------------------------------------------------------------------
+x01_replicas:
+  bloco: 1                                  # número do bloco na regra das sementes
+  especificacao: docs/registros/extensao_a1_20261120/X01_replicas_de_treino.md
+  # SHA-256 da especificação depois da revisão de 20/11/2026. Se o autor mandar editar a especificação
+  # antes de fixá-la na seção 7 do plano, este valor é trocado pelo do arquivo fixado ANTES de congelar.
+  especificacao_sha256: 15e392300edc4a01cf0a094323a9fab43d35ffb15fe847a27ffdf63a1fdad144
+  # Execução r -> variante (r = 0 é o modelo principal, sem variante).
+  variantes:
+    1: x01_r1
+    2: x01_r2
+  # Seção 4.3: S[r][k] = int(SeedSequence([semente_base, bloco, 100*r + k]).generate_state(1, uint32)[0]).
+  semente_base: 20261215
+  multiplicador_do_indice: 100
+  sementes_treino:
+    1: [2142974123, 3041159026, 2070947395, 1119984849, 1432222668]
+    2: [2888957095, 702705488, 1094635455, 3272482279, 1368264086]
+  multiplicador_de_retomada: 1000003         # semente do Keras numa retomada: semente + 1.000.003 x época
+  epocas_maximas: 150                        # limite depois da extensão P4
+  # Seção 4.5, item 10 (UTC-3). Um treino conta como concluído com finished_at até prazo_de_conclusao.
+  prazo_de_lancamento: "2026-11-29T12:00:00-0300"
+  prazo_de_conclusao: "2026-11-30T23:59:59-0300"
+  codigo_id_do_treino: null                  # só preenchido no caso do controle N2 (análise por outra cópia)
+  delta: 0.01                                # margem do E1 em fração (1 ponto percentual)
+  faixas_da_razao: [0.5, 1.0]                # frase F1
+  faixas_da_regua: [1.0, 2.0]                # frase F8
+  limite_da_posicao: 0.05                    # frase F2
+  convergencia: {w: 10, r0: 0.2443}          # critérios G1 a G3 (docs/protocolo.md, seção 6.5)
+  tolerancia_val_eer: 3.0e-4                 # controle N8
+  tolerancia_omit: 1.0e-12                   # controle N5, leitura omit
+  # Controle N0: valores de configuração e sementes do bootstrap (perfil completo).
+  n0:
+    fold_seeds: [11, 23, 37, 53, 71]
+    delta_eer_pp: 1.0
+    n_boot: 1000
+    ci_level: 0.95
+    bootstrap_seed: 20261215
+    nan_policy: reject
+    fmr_targets: [0.01, 0.001]
+    fold_bootstrap_seeds: [3224495823, 1751579679, 959147293, 1458860981, 71024565]
+    sementes_conjuntas: [2478414784, 2140713566, 3693510407]   # repetition_seeds(20261215, 8)[5:]
+    outras_sementes_do_projeto: [20261215, 20260928, 1190652, 20261216]
+  # Controle N1: as 13 impressões digitais dos modelos já treinados (variante nula = modelo principal).
+  # A impressão digital do treino é o SHA-256 do conteúdo que define o modelo; a chave leva sha256 no nome
+  # porque um teste do projeto só aceita 64 hexadecimais num YAML sob chave de hash.
+  n1_impressoes_digitais:
+    - variante: null
+      fold: 0
+      fingerprint_sha256: ad8743c2f4509cb53163629464c8f6588777598d007e4e8a4c677c8d6c2c1811
+    - variante: null
+      fold: 1
+      fingerprint_sha256: 49c81a985255426f235a7a21ab8634e359902391a1aa3a5eb25701ddd625ee6b
+    - variante: null
+      fold: 2
+      fingerprint_sha256: 785c9e15ebe400dad7ee474e795c9bd0cb737b16592cf3a7126bf4c66174a4d1
+    - variante: null
+      fold: 3
+      fingerprint_sha256: 31806c34ffb8e8a323dcf8d525ec1ffb3420055cb7452e8667e52d31a379aa77
+    - variante: null
+      fold: 4
+      fingerprint_sha256: e43cbeece3fdf6f00d59241eba75ed7e88f70b277b3908d13c2dac601f84fbe8
+    - variante: resnet50
+      fold: 0
+      fingerprint_sha256: ea80cfd559ce01bb0d7f9ceb55c8591c529b96e8ea96d9b7fd08cdf12ed8ab2e
+    - variante: resnet50
+      fold: 1
+      fingerprint_sha256: 739b3898f330ee022e8fb715c20207c0bc51d329b2a8e777504083c022fc676f
+    - variante: resnet50
+      fold: 2
+      fingerprint_sha256: 50809a432c10eab4250693ad145239d0cf5f9f8aebaaa0b49b9734d08156f991
+    - variante: resnet50
+      fold: 3
+      fingerprint_sha256: 1e7701485415640198ebf14c55b8801c5dd149e95f088dae00ba2f1f4f99f143
+    - variante: resnet50
+      fold: 4
+      fingerprint_sha256: 436fc4a36cb556311be312dd4b8c4aa3c21551ace7e7a28c3a3e887b7cd5a6a4
+    - variante: sem_aumento
+      fold: 0
+      fingerprint_sha256: 570bd675e06840ea6fa33b3c062995ecea1e26d5a65f07b20b777d1ff0a8487f
+    - variante: margem_zero
+      fold: 0
+      fingerprint_sha256: da3023f1037bbf173cd813d5a017c520de62eea9f249429555b899b54830d9b4
+    - variante: entrada_128
+      fold: 0
+      fingerprint_sha256: 2db860042bb406924176b34d5fb127dcb41f8ad75fbd8d068ea3e2b84bca4b94
+  # Controle N3: bibliotecas dos treinos principais.
+  n3_bibliotecas: {python: 3.11.0, tensorflow: 2.19.1, keras: 3.15.1, numpy: 2.1.3, opencv: 5.0.0}
+  # Controle N5: números publicados com os modelos principais (frações). As tabelas inteiras são
+  # conferidas contra os CSV de results/full; os valores abaixo são os que a especificação cita.
+  n5_publicados:
+    eer_a_thousand_por_fold: [0.01881645728643216, 0.020011117287381877, 0.01962201222901612, 0.02075326633165829, 0.02155100502512563]
+    reject_agregado: {diferenca: -0.11736812605050659, ic_baixo: -0.1292659903271762, ic_alto: -0.10593960669979519, erro_padrao: 0.006042742850362418}
+    comum_agregado: {diferenca: 0.012480447788177078, ic_baixo: 0.010430982884576704, ic_alto: 0.014650676034333359, erro_padrao: 0.0010632910725594201}
+    omit_agregado: {diferenca: 0.01553935449473023, ic_baixo: 0.013266336581133189, ic_alto: 0.017762882708179783}
+    reject_interval: {diferenca: 0.15337583470667265, erro_padrao: 0.011916381669645985}
+    reject_lamp: {diferenca: 0.02736645164282448, erro_padrao: 0.006773519733856428}
+    desvio_entre_folds_eer_thousand: 0.0010491827811853333
+    erro_padrao_medio_eer_thousand: 0.002364443435156541
+    desvio_entre_modelos_eer_interval: 0.01024926880439381
+    desvio_entre_modelos_eer_lamp: 0.005950101264818497
+  # Controle N6 e leitura L7: diferenças publicadas das variantes já treinadas (EER, Thousand, frações).
+  n6_publicados:
+    resnet50_agregado: {diferenca: -0.002705276949481367, ic_baixo: -0.004422245339173602, ic_alto: -0.0010618904932221855, erro_padrao: 0.0008785737593486502}
+    ablacoes_fold0:
+      sem_aumento: {diferenca: 0.009299339790858497, erro_padrao: 0.001921859352449086}
+      margem_zero: {diferenca: 0.011093090452261305, erro_padrao: 0.001424343476410475}
+      entrada_128: {diferenca: 0.007553894472361808, erro_padrao: 0.0013925536455162062}
+  # Controle N9: variantes antigas do perfil completo e pastas da linha de base (relativas às pastas de
+  # resultados e de artefatos do perfil de base, isto é, results/full e artifacts/full).
+  variantes_antigas: [entrada_128, margem_zero, resnet50, sem_aumento]
+  linha_de_base:
+    resultados: [e1, e1_variantes, e2]
+    artefatos: [e1, e1_variantes/entrada_128, e1_variantes/margem_zero, e1_variantes/resnet50, e1_variantes/sem_aumento]
+  # Saída codigo_do_treino.csv (seção 4.2): os 15 arquivos do caminho do treino e o manifesto da cópia de 12/11.
+  manifesto_do_treino_principal: execucoes/2026-11-12_0916_e1_treino/MANIFESTO_SHA256.txt
+  arquivos_do_treino:
+    - src/irisauth/models/train.py
+    - src/irisauth/models/backbone.py
+    - src/irisauth/models/modelspec.py
+    - src/irisauth/metrics/biometric.py
+    - configs/base.yaml
+    - src/irisauth/models/__init__.py
+    - src/irisauth/metrics/__init__.py
+    - src/irisauth/models/augment.py
+    - src/irisauth/models/arcface.py
+    - src/irisauth/models/embedder.py
+    - src/irisauth/models/scoring.py
+    - src/irisauth/config.py
+    - src/irisauth/data/layout.py
+    - src/irisauth/data/preprocess.py
+    - configs/full.yaml
+
+# ------------------------------------------------------------------------------------------------
+# X02: reextração da geometria da íris com o open-iris, com controle bit a bit contra a extração
+# registrada. Especificação: docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md
+# (seções 4.2, 4.3, 5.1 e 6.3). A seção do X03 (x03_segmentacao) entra com o código do X03.
+# ------------------------------------------------------------------------------------------------
+x02_geometria:
+  bloco: 2                                  # número do bloco na regra das sementes (o X02 não sorteia nada)
+  especificacao: docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md
+  # SHA-256 da especificação fixada na seção 7 do plano em 20/11/2026, 19h30.
+  especificacao_sha256: 65d5627683a0f4903073ae6ced9c876c2184f775fbeee024128058027f08a5ae
+  # segundo código do X02 e do X03 (seção 10.4), escrito e conferido por agentes de IA em 21/11/2026; vale também para o X03
+  segundo_codigo_sha256: f0bbc46a2f15eeb0cae3ef1ef11b4eb362d462876bcbb0bc5a74b302aab60d2a
+  # Seção 11, ponto 1: registro da liberação do autor para o pipeline ler data/raw (o SHA-256 vai para a procedência).
+  liberacao_do_autor_data_raw: docs/registros/autorizacoes/2026-11-20_autor_escopo_a1.md
+  bases: [thousand, interval, lamp]         # ordem da execução (seção 4.2.1); a primeira é a base de treino do X03
+  # Seção 4.1: ambiente .venv-openiris. Qualquer diferença impede a execução (controle CG0).
+  ambiente_openiris:
+    versao_open_iris: "1.11.2"
+    versao_onnxruntime: "1.16.3"
+    versao_opencv: "4.7.0"                  # as três versões abaixo também são da tabela da seção 4.1 (CG0)
+    versao_numpy: "1.24.4"
+    versao_python: "3.10.0"
+    pipeline_config_sha256: 3bb0b7715f64a9c2e9058bb6d8a65d14262403ba9233d7fb9b5cc07cfdf96ecf
+    modelo_segmentacao: iris_semseg_upp_scse_mobilenetv2.onnx
+    modelo_segmentacao_sha256: 1228a1c760791749fceeedf9322e24f098aac80234368e1beee156e1e8fa57e7
+    modelo_segmentacao_bytes: 56105729
+    modelo_so_do_cache_local: true          # HF_HUB_OFFLINE=1 e local_files_only=True; nenhum download
+    openiris_extract_sha256: 525d4d928873368253169d97ee609404194e7154795d4072ec577acc37c3850f
+    impressao_digital_padrao: "24de9c1579ae8b45"
+  # Seção 4.1: manifestos e extração registrada (referência do controle bit a bit), só lidos.
+  # Uma chave por linha: o teste tests/test_protection_crypto.py exige cada SHA-256 sob uma chave de hash.
+  entradas:
+    thousand:
+      imagens: 20000
+      manifest_sha256: aba4ffe33cad2736870527d8add81a3b029a975bc1b25592f4aad50f97301301
+      codes_sha256: 801ad9e462e6d2c9876471eeab3d30a90fffd1459a39a4393c3e1dac2996255d
+    interval:
+      imagens: 2639
+      manifest_sha256: c6c45969dbea79427bc56a1fbef50f2fcb31f27bc5e4f0bf228377aa50d2fb49
+      codes_sha256: 3092d8929786263dfd697cf168dc8487dd0e76361c03fda608b8bf51e50dcf5d
+    lamp:
+      imagens: 16212
+      manifest_sha256: a9d23a71e93a3af1a56be6f17a7173cc14bf1de8606e599ea9ab5b7782d2e393
+      codes_sha256: d288f997324d043ed1bd21a764428d03c5f8484de83f6b68786a79a21e91ab18
+  # Seção 4.2.1: execução. O pipeline é build_pipeline(ort_threads=1, quality_gates=True), sem alteração.
+  extracao:
+    workers: 2
+    ort_threads: 1
+    threads_numericas: 1                    # OMP, OPENBLAS, VECLIB e MKL, fixadas no topo do trabalhador
+    contexto_multiprocessamento: spawn
+    validadores_ligados: true
+    tamanho_do_bloco: 200                   # o mesmo de baseline.shard_size
+    timeout_s: 300
+    isolamento_imagem_a_imagem: false       # hash, leitura, forma, queda ou tempo param a execução
+    code_shape: [16, 256, 2, 2]             # controle CG1
+    carga_maxima_1min: 3.0                  # seção 9.2: o lançador recusa a partida fora das condições
+    troca_maxima_mb: 1024
+    exige_tomada: true
+    nice: 10
+    caffeinate: "-i -m -s"
+  formas: {pontos_do_contorno: 512, iris_normalizada: [128, 512]}   # seção 4.2.2
+  # Ordem dos nós do pipeline.yaml do open-iris 1.11.2 instalado (conferida contra o pipeline construído, CG0).
+  ordem_dos_nos: [segmentation, segmentation_binarization, vectorization, specular_reflection_detection,
+                  interpolation, distance_filter, eye_orientation, eye_center_estimation,
+                  eye_centers_inside_image_validator, smoothing, geometry_estimation,
+                  pupil_to_iris_property_estimation, offgaze_estimation, occlusion90_calculator,
+                  occlusion30_calculator, noise_masks_aggregation, normalization, sharpness_estimation, filter_bank,
+                  iris_response_refinement, encoder, bounding_box_estimation]
+  # Seção 4.2.3: marca geometria_recusada (o próprio open-iris acusa a geometria de inconsistente).
+  geometria_recusada: {error_stage: pupil_to_iris_property_estimation, error_type: PupilIrisPropertyEstimationError}
+  # Seção 4.2.1 (Ordem) e achado VAL-11: o primeiro bloco do Thousand veio do piloto de 11/11/2026.
+  bloco_do_piloto: {base: thousand, linhas: [0, 200]}       # intervalo [início, fim) do manifesto
+  # Seção 4.2.4: piloto de 50 imagens, com 1 processo, e os três critérios para a execução completa partir.
+  piloto:
+    linhas_canario_por_base: 16             # irisauth.data.preprocess.canary_rows(N, 16)
+    falhas_de_vetorizacao: {base: thousand, n: 2, error_stage: vectorization, linhas_esperadas: null}   # linhas retiradas da versão pública
+    n_imagens: 50
+    n_com_geometria_esperado: 45
+    workers: 1
+    processos_da_execucao_completa: 2       # divisor da duração projetada (critério c)
+    duracao_maxima_h: 24
+  # Seção 3.3: contagens inferidas das falhas registradas, a conferir pelo X02 (controle CG7, que não para a execução).
+  esperado:
+    com_template: {thousand: 18444, interval: 2614, lamp: 15850}
+    com_geometria: {thousand: 18461, interval: 2617, lamp: 16203}
+    com_normalizada: {thousand: 18458, interval: 2617, lamp: 15918}
+    geometria_recusada: {thousand: 0, interval: 0, lamp: 19}
+  tolerancias: {cg4_caixa_px: 1.0e-4, cg5_razao: 1.0e-5}   # controles CG4 e CG5
+  # Seção 4.3: marcas por imagem e limites por base. Não são ajustados depois de vistos os números.
+  plausibilidade:
+    raio_minimo_px: 25                      # raio_fora: R < 25 px, ou 2R > maior lado da imagem
+    razao_faixa: [0.1, 0.7]                 # razao_fora
+    pupila_fora_folga_px: 1.0               # pupila_fora
+    centros_distantes_fracao_de_r: 0.25     # centros_distantes (só diagnóstico)
+    fracao_visivel_minima: 0.25             # iris_pouco_visivel
+    lp1_maximo: 0.01                        # LP1: no máximo 1,0% com raio_fora, centro_fora, razao_fora ou pupila_fora
+    lp2_mediana_de_r: {thousand: [70, 140], interval: [70, 140], lamp: [50, 200]}   # LP2, em px
+    lp3_maximo: 0.05                        # LP3: no máximo 5,0% com iris_pouco_visivel
+  percentis: [0.1, 1, 5, 50, 95, 99, 99.9]  # distribuições relatadas (seção 4.3)
+  auditoria: {n_maiores: 20, n_menores: 20} # auditoria_sugerida.csv (só identificadores)
+
+# ------------------------------------------------------------------------------------------------
+# X03: a mesma rede do sistema A sobre a íris localizada pelo open-iris (braços seg_recorte, seg_mascara
+# e olho_inteiro_geo). Especificação: docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md
+# (seções 4.4 a 4.11, 5.2, 5.3, 6.4, 7.3 a 7.9 e 9). Os arquivos de variante ficam em configs/variants/a1/
+# (e em configs/variants/a1_smoke/ para a fumaça). O cache segmentado fica em artifacts/full/a1/x03_segcache/.
+# ------------------------------------------------------------------------------------------------
+x03_segmentacao:
+  bloco: 3                                  # número do bloco na regra das sementes (o X03 não sorteia nada novo)
+  especificacao: docs/registros/extensao_a1_20261120/X02_X03_segmentacao_mesma_rede.md
+  # SHA-256 da especificação fixada na seção 7 do plano em 20/11/2026, 19h30 (a mesma do X02).
+  especificacao_sha256: 65d5627683a0f4903073ae6ced9c876c2184f775fbeee024128058027f08a5ae
+  # SHA-256 do segundo código do X02 e do X03 (seção 10.4): chave x02_geometria.segundo_codigo_sha256, acima.
+  bracos: {S1: seg_recorte, S2: seg_mascara, C: olho_inteiro_geo}
+  # Seção 4.4.1 e 4.4.2: lado do recorte, folga (meio-lado = 1,25 R), valor de fora, limiar de saturação do
+  # open-iris (oversat_threshold) e limiar da máscara levada ao recorte.
+  recorte: {lado: 150, folga: 1.25, valor_de_fora: 255, limiar_de_saturacao: 254, limiar_da_mascara: 0.5}
+  # Seção 4.8: o braço C é estendido aos folds de índice 1 a 4 se |d_todos| >= 0,30 p.p. ou |d_geo| >= 0,30 p.p.
+  limite_extensao_c: 0.003                  # em fração (0,30 p.p.)
+  prazo_extensao_c: "2026-11-29T20:00:00-0300"
+  # Seção 4.7: métricas (nomes de irisauth.metrics.bootstrap).
+  metricas: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001", "fnmr@fmr=0.0001", "auc"]
+  t_quatro_graus: 2.776                     # intervalo descritivo com o fold como unidade (seção 4.10)
+  r0_a0: 0.2443                             # R0 de A0 (docs/protocolo.md, seção 6.5, P1), conferido na etapa r0
+  # Seção 9.2: condições de lançamento do cache segmentado (o lançador recusa fora delas no perfil completo).
+  maquina: {carga_maxima_1min: 3.0, troca_maxima_mb: 1024, exige_tomada: true}
+  # Seção 3.3: contagens esperadas, se o X02 confirmar (só relato; o CR5 confere contra o índice do X02).
+  esperado:
+    imagens_de_treino_com_geometria: [13262, 13363, 13233, 13325, 13260]
+    passos_por_epoca: [415, 418, 414, 417, 415]
+    genuinos_de_validacao_com_geometria: [6226, 6052, 6413, 6063, 6485]
+    impostores_de_validacao_com_geometria: [1078397, 1039236, 1113745, 1049382, 1128642]
+  # Controle CR0 (seção 5.2): listas de SHA-256 registradas (arquivos por lista) e pastas sem mudança no Git.
+  cr0:
+    listas:
+      data/manifests/registro_sha256.txt: 34
+      docs/registros/pacote_reproducao/SHA256SUMS_ARTEFATOS_A.txt: 205
+      docs/registros/pacote_reproducao/SHA256SUMS_ARTEFATOS_B.txt: 66
+    git_status: [results/full/e1, results/full/e2, results/full/e1_variantes, results/full/baseline]
+  # Controle CR6 (seção 5.3) e sementes da seção 4.9.
+  cr6:
+    n_boot: 1000
+    ci_level: 0.95
+    bootstrap_seed: 20261215
+    nan_policy: reject
+    fold_seeds: [11, 23, 37, 53, 71]
+    fold_bootstrap_seeds: [3224495823, 1751579679, 959147293, 1458860981, 71024565]
+    semente_conjunta: {interval: 2140713566, lamp: 3693510407}
+  # Controles CR7 e CR8 (seção 5.3): EER publicada de A0 e de B por fold (frações; igualdade exata).
+  cr7_cr8:
+    eer_a0:
+      thousand: [0.01881645728643216, 0.020011117287381877, 0.01962201222901612, 0.02075326633165829, 0.02155100502512563]
+      interval: [0.1574115539632781, 0.1671625, 0.1728616211374832, 0.184804, 0.16468875951634573]
+      lamp: [0.0583835, 0.050579, 0.060833496635965774, 0.05972303873538441, 0.0671865]
+    eer_b:
+      reject:
+        thousand: [0.1255209201533589, 0.15897720956086714, 0.12329071706503614, 0.14388169233335185, 0.13592394929953303]
+        interval: 0.01600985221674877
+        lamp: 0.03197465543144556
+      omit:
+        thousand: [0.005012690355329949, 0.004026136888654214, 0.005369562846306033, 0.0038938282821727563, 0.004754867313499968]
+        interval: 0.0
+        lamp: 0.0011671366696800831
+    genuinos_sem_comparacao_b: [2237, 2839, 2188, 2578, 2425]
+  # Controle CR9 (seção 5.3): os números em p.p. que a especificação cita (diferença, IC baixo, IC alto). Os
+  # demais (outros folds, Interval e Lamp) são conferidos contra results/full/e1/csv/bootstrap.csv.
+  cr9_pp:
+    fold0_reject_pp: [-10.670446286692673, -13.541344171425868, -8.284053974169273]
+    agregado_reject_pp: [-11.736812605050659, -12.92659903271762, -10.593960669979518]
+    agregado_comum_pp: [1.2480447788177078, 1.0430982884576703, 1.4650676034333359]

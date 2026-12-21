@@ -1,0 +1,291 @@
+# Parâmetros do bloco X09 da extensão experimental post hoc de 20/11/2026 [EXTENSÃO, post hoc].
+# Teste entre bases em UTIRIS (parte NIR) e CUST-Iris, sem novo treino.
+#
+# Especificação fixada por SHA-256 na seção 7 de docs/registros/extensao_a1_20261120/PLANO.md:
+#   docs/registros/extensao_a1_20261120/X09_bases_externas.md
+# Arquivo exclusivo do bloco (seção 4.18 da especificação), copiado com o código na cópia congelada. Tudo o que está
+# aqui é transcrição da especificação (chaves, pastas, tamanhos e hashes, expressões da seção 4.5, contagens
+# esperadas, sementes, limiares das tabelas da seção 4.12 e valores publicados dos controles da seção 5) ou do
+# registro de chegada dos downloads (sha256_referencia da UTIRIS, que a origem não publica). As regras de rótulo das
+# duas bases (bases.*.regra) são as regras corrigidas do ADENDO 2 da seção 8 do plano, escritas por agente de IA, com a
+# troca da U1 de dimensão do ADENDO 5 (21/11/2026): o autor deu o de acordo com as regras corrigidas e decidiu incluir
+# os BMP de 960×752 da UTIRIS. A data do de acordo (2026-11-21) está em regra.adendo das duas bases e em
+# autorizacao_do_autor (seção 4.6 e seção 4.18). Contagens esperadas da UTIRIS também pelo ADENDO 5.
+# É um plano de análise fixado em cópia local com hash antes dos escores novos, sem registro externo. Nada aqui é
+# confirmatório. Mudança de valor só com adendo datado na seção 8 do plano, escrito antes de a etapa rodar.
+
+bloco: x09_bases_externas
+numero_do_bloco: 9                     # regra das sementes do plano (seção 4): SeedSequence([20261215, 9, i])
+especificacao: docs/registros/extensao_a1_20261120/X09_bases_externas.md
+especificacao_sha256: 447725e955f59a1da9bb012bb4cc605db6afd814d0f0c4d0cd7d5855df1d1be4
+plano: docs/registros/extensao_a1_20261120/PLANO.md
+rotulo: "EXTENSÃO, post hoc"
+perfil_exigido: full
+
+# Seção 9 (ordem, passo 3) e seção 10 da especificação: o SHA-256 do segundo código de conferência é registrado antes
+# da execução oficial. Escrito por um agente de IA em 21/11/2026 e testado só com dados fabricados. O segundo código
+# confere o próprio SHA-256 contra este valor; qualquer edição dele pede registro novo, antes da execução oficial. Este
+# valor não é lido pelo módulo do bloco e não muda nenhum cálculo. ADENDO 5 (21/11/2026): o segundo código passou a
+# seguir a U1 de duas dimensões e a conferir a sensibilidade só com 1000x776; registro novo (o valor anterior está no
+# LEIA-ME da pasta da conferência).
+segundo_codigo: docs/registros/extensao_a1_20261120/x09/conferencia/segundo_codigo_x09.py
+segundo_codigo_sha256: 529fd1ec9d670cb0af947c867e3d95ac17bf9bb4335d40892281fd67ba127bf3
+
+# Seção 4.18, trava da autorização: data AAAA-MM-DD (igual ou posterior a 2026-11-20) de um adendo da seção 8 do
+# plano que cite x09_bases_externas. Vazio: o módulo recusa toda etapa no perfil completo. O adendo 1 (20/11/2026)
+# autorizou os downloads, mas não cita x09_bases_externas nem decide os pontos 2 a 6 da seção 11.
+# ADENDO 5 (21/11/2026): "o bloco X09 (x09_bases_externas) fica autorizado pelo autor com data de 2026-11-21, para as
+# bases utiris_nir e cust_iris".
+autorizacao_do_autor: "2026-11-21"
+
+# Seção 11, pontos 3, 4 e 6: decisões do autor, com o padrão da especificação.
+reextracao_de_controle: false          # R7 (64 imagens do Interval de data/raw); false = não roda (seção 5, R7)
+sensibilidade_quadro_4x3: false        # S1 (seção 4.17); só o autor liga, antes da execução oficial
+falha_infra_persistente: a             # seção 4.15: a = base não avaliada (padrão); b = conta como falha de B
+sistemas_adicionais: []                # seção 4.10: sistemas do X03, X07 e X08 (cada um exige adendo)
+motivo_sem_sistemas_adicionais: >-
+  nenhum adendo da seção 8 do plano incluiu sistema desses blocos antes do congelamento do código do X09
+
+bases:
+  utiris_nir:
+    nome: "UTIRIS (parte NIR)"
+    pasta: data/externo/utiris
+    arquivo: UTIRIS_V.1.zip
+    download_autorizado: true          # adendo 1 da seção 8 do plano (20/11/2026)
+    bytes: 1103518237
+    sha256_publicado: null             # a origem não publica hash
+    sha256_referencia: b8ebd6fb9e78653e1cb0f900ad9dc9b3b127950dda90d77ee9c33c49d611df5e   # calculado no download
+    licenca: "sem licença explícita; copyright do CIPCE, University of Tehran; citação de Hosseini, Araabi e Soltanian-Zadeh (2010)"
+    sessoes: "1 (constante; as duas sessões da página são as duas modalidades)"
+    semente_indice: 0
+    teto_bytes_extraidos: 4000000000   # seção 4.4, item 3
+    # Seção 4.5, U1 a U3, com as regras corrigidas do ADENDO 2 da seção 8 do plano (U1 e U2 corrigidas) e a U1 de
+    # dimensão do ADENDO 5 (21/11/2026). Os campos conflito_pasta_nome e dimensoes_fora valem "bloquear" na
+    # especificação; "excluir" é a regra corrigida, que vale com o de acordo do autor de 2026-11-21 (ADENDO 5). Sem a
+    # data dele em adendo, o preparo grava regra_sem_adendo e a base fica bloqueada.
+    regra:
+      tipo: utiris
+      extensoes: [".bmp"]
+      pastas_de_imagem: null           # null = qualquer pasta (U1, seleção, sem mudança no adendo 2)
+      expressao: '(?<![A-Za-z0-9])(\d{1,4})\s*[_\-. ]?\s*(L|R|LEFT|RIGHT)(?![A-Za-z])'
+      componentes_do_rotulo: arquivo_e_pastas
+      codigos_de_olho: null
+      # ADENDO 5 (21/11/2026): fica na base todo BMP de exatamente 1000x776 ou exatamente 960x752 (largura, altura);
+      # qualquer outra dimensão sai e é contada à parte, por dimensão e por pessoa. A primeira dimensão da lista é a da
+      # especificação: a sensibilidade descritiva do ADENDO 5 refaz as leituras principais só com ela.
+      dimensoes: [[1000, 776], [960, 752]]
+      conflito_pasta_nome: excluir     # ADENDO 2, U2 corrigida: pessoa ou olho diferente entre pasta e nome sai da base
+      dimensoes_fora: excluir          # ADENDO 2 e ADENDO 5, U1: BMP sem uma das dimensões acima sai da base
+      adendo: "2026-11-21"             # ADENDO 5: data do de acordo do autor com as regras corrigidas
+    # ADENDO 5 (21/11/2026), "Contagens esperadas", pela lista de membros e pelo cabeçalho dos BMP (adendos 2 e 3):
+    # 778 imagens de 78 pessoas e 156 classes, das quais 612 de 1000x776 e 166 de 960x752 (a especificação dizia 770,
+    # 79 e 158). A faixa de imagens por classe é a da especificação: as duas classes de 3 imagens e as duas
+    # de 10 param o preparo por contagem, e o aceite de contagem do autor vem antes de qualquer escore.
+    esperado:
+      imagens: 778
+      pessoas: 78
+      classes: 156
+      imagens_por_classe: [4, 6]
+      dimensoes: [1000, 776]           # dimensão mais frequente esperada (esperado_largura e esperado_altura de bases.csv)
+      por_dimensao: {"1000x776": 612, "960x752": 166}   # ADENDO 5: imagens esperadas de cada dimensão
+      formato: {formato: bmp, canais: 1, profundidade: uint8}
+      genuinos: null                   # "cerca de 1.500": só a contagem real é gravada
+      impostores: null                 # "cerca de 290 mil"
+  cust_iris:
+    nome: "CUST-Iris"
+    pasta: data/externo/cust_iris
+    arquivo: CUST-Iris.zip
+    download_autorizado: true
+    bytes: 67766728
+    sha256_publicado: c933f8b1b99c0c9f79a9ad081f6bdadfeca451a4c62d7ca0a91d9d6ac62ef411
+    sha256_referencia: c933f8b1b99c0c9f79a9ad081f6bdadfeca451a4c62d7ca0a91d9d6ac62ef411
+    licenca: "CC BY 4.0; DOI 10.17632/3j6skjpsng.3"
+    sessoes: "1 (suposto: o registro não informa sessões)"
+    semente_indice: 1
+    teto_bytes_extraidos: 2000000000
+    # Seção 4.5, C1 a C3, com a C1 corrigida do ADENDO 2 (só a pasta imediata CUST-Iris-V1; a pasta CUST-Iris-V1-Masks
+    # fica fora, com o motivo "fora das pastas da regra"). C2, C3 e a dimensão (480x480 como contagem) não mudam. O
+    # ADENDO 5 (21/11/2026) mantém a C1 do ADENDO 2 e registra o de acordo do autor com ela.
+    regra:
+      tipo: cust_iris
+      extensoes: [".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff"]
+      pastas_de_imagem: ["CUST-Iris-V1"]   # ADENDO 2, C1 corrigida
+      expressao: '^(\d{1,4})_([0-9])_(\d{1,3})$'
+      componentes_do_rotulo: so_arquivo
+      codigos_de_olho: ["1", "2"]
+      dimensoes: null
+      conflito_pasta_nome: bloquear    # sem efeito na CUST-Iris (a C2 não lê as pastas)
+      dimensoes_fora: bloquear         # sem efeito na CUST-Iris (a C1 não inclui a dimensão)
+      adendo: "2026-11-21"             # ADENDO 5: data do de acordo do autor com as regras corrigidas
+    esperado:                          # ADENDO 5: 2.880 imagens de 360 pessoas e 720 classes (as da especificação)
+      imagens: 2880
+      pessoas: 360
+      classes: 720
+      imagens_por_classe: [4, 4]
+      dimensoes: [480, 480]
+      formato: null                    # não declarado; é registrado
+      genuinos: 4320
+      impostores: 4135680
+
+pares:                                 # seção 4.7
+  semente: 20261215
+  max_impostor: null
+  teto_impostores: 12000000
+
+preprocessamento: {altura: 150, largura: 150, preenchimento: 255}
+
+sementes:                              # seção 4.14
+  esperadas: [787968127, 1654648512, 1181032141, 502420658]
+  proibidas: [20261215, 3224495823, 1751579679, 959147293, 1458860981, 71024565, 2478414784, 2140713566, 3693510407]
+
+extracao_b:                            # seção 4.9
+  workers: 2
+  ort_threads: 1
+  shard_size: 200
+  expect_version: "1.11.2"
+  timeout_segundos: 300                # padrão do extrator (seção 4.15); não vai para o comando, como em build_command
+
+extracao_a:                            # seção 4.8
+  dispositivo: cpu
+  lote: 64
+  tolerancia_norma: 1.0e-3
+
+avaliacao:                             # seções 4.11 a 4.14
+  n_boot: 1000
+  ci_level: 0.95
+  fmr_targets: [0.01, 0.001]
+  chaves: [eer, fmr_0.01, fmr_0.001]
+  ponto_principal: fmr_0.001
+  suporte_minimo: 30
+  replicas_validas_minimas: 950
+  delta_pp: 1.0
+  regra_dos_90: 0.9
+  faixas_rho: [0.5, 2.0, 10.0]
+  suspeita_rotulo: {min_pares: 4, limiar: 0.6052548885345459}
+  tolerancia_escore_a: 1.0e-6          # DESVIO DA ESPECIFICAÇÃO (arredondamento float32 na conferência [-1, 1])
+
+# Leitura L1: cortes sem arredondamento (25/2.639 e 1.556/20.000) e taxas do CASIA no texto.
+leitura:
+  corte_l1: {interval: [25, 2639], thousand: [1556, 20000]}
+  thousand_comum: {a_menos_b_pp: 1.2480447788177078, ic_pp: [1.0430982884576703, 1.4650676034333359],
+                   eer_a: 0.01709186492536966, eer_b: 0.004611417137192584}
+  thousand_reject: {a_menos_b_pp: -11.736812605050659, ic_pp: [-12.92659903271762, -10.593960669979518],
+                    eer_a: 0.020150771631922814, eer_b: 0.1375188976824294}
+  eer_publicadas:                      # fig_eer_por_base.png (seção 3)
+    thousand: {a: 0.0202, b: 0.1375}
+    interval: {a: 0.1694, b: 0.0160}
+    lamp: {a: 0.0593, b: 0.0320}
+
+# Seção 4.12: limiares de validação do Thousand.
+limiares:
+  # Cada SHA-256 fica numa linha que começa pela chave model_sha256 (regra de tests/test_protection_crypto.py).
+  a:
+    "0":
+      model_sha256: 152f273349940845c906b444a04153c46ce2363a751a57386fb2e56fbf75ab2f
+      eer: 0.4702756106853485
+      "fmr_0.01": 0.5046045184135437
+      "fmr_0.001": 0.6537821292877197
+    "1":
+      model_sha256: eebca1787a26a7798db165b027b88b01542c4bdcba3102c1612220fc8b5c2eb3
+      eer: 0.45373624563217163
+      "fmr_0.01": 0.4885961413383484
+      "fmr_0.001": 0.6444037556648254
+    "2":
+      model_sha256: e81f6175843e6d4b168a94986f263b42ee1b7d2e2e010147b545370bebc0b22f
+      eer: 0.47319701313972473
+      "fmr_0.01": 0.5145038962364197
+      "fmr_0.001": 0.6623408794403076
+    "3":
+      model_sha256: 33a3491177b425569a93106147c942a7e29f741709f5ad334789db3400407314
+      eer: 0.47643405199050903
+      "fmr_0.01": 0.5252536535263062
+      "fmr_0.001": 0.6715280413627625
+    "4":
+      model_sha256: bfb199f8c6064b2b665fffbe31e7066dd2b4d48fc6d7f22744daf85dc6f3b192
+      eer: 0.48970329761505127
+      "fmr_0.01": 0.5197436809539795
+      "fmr_0.001": 0.6595446467399597
+  b_csv: results/full/complementar/e1_alcance/limiares_b_validacao.csv
+  b_csv_sha256: c3e18778df95c996c4f51067de7cb000e010ccf67310b4eadfe94985074752b9
+  b:
+    reject:
+      "0": {eer: 0.562238335609436, "fmr_0.01": 0.5859726667404175, "fmr_0.001": 0.6019375324249268}
+      "1": {eer: 0.5631383061408997, "fmr_0.01": 0.5887674689292908, "fmr_0.001": 0.6041380167007446}
+      "2": {eer: 0.5665358304977417, "fmr_0.01": 0.5878045558929443, "fmr_0.001": 0.6037507057189941}
+      "3": {eer: 0.5619536638259888, "fmr_0.01": 0.5879131555557251, "fmr_0.001": 0.6035475730895996}
+      "4": {eer: 0.5667219758033752, "fmr_0.01": 0.5865689516067505, "fmr_0.001": 0.6018980741500854}
+    omit:
+      "0": {eer: 0.5919581651687622, "fmr_0.01": 0.5871737003326416, "fmr_0.001": 0.6030073165893555}
+      "1": {eer: 0.5956544876098633, "fmr_0.01": 0.590172290802002, "fmr_0.001": 0.6052548885345459}
+      "2": {eer: 0.5928034782409668, "fmr_0.01": 0.5887950658798218, "fmr_0.001": 0.6045389175415039}
+      "3": {eer: 0.5905581712722778, "fmr_0.01": 0.5893551707267761, "fmr_0.001": 0.6049882173538208}
+      "4": {eer: 0.5937873125076294, "fmr_0.01": 0.5874399542808533, "fmr_0.001": 0.6026237607002258}
+
+folds: [0, 1, 2, 3, 4]
+
+# Seção 4.2: entradas registradas lidas pelos controles e pelos diagnósticos (caminhos relativos à raiz).
+entradas:
+  extrator: src/irisauth/baseline/openiris_extract.py
+  extrator_sha256: 525d4d928873368253169d97ee609404194e7154795d4072ec577acc37c3850f
+  manifesto_interval: data/manifests/interval.csv
+  manifesto_interval_sha256: c6c45969dbea79427bc56a1fbef50f2fcb31f27bc5e4f0bf228377aa50d2fb49
+  pares_interval: data/pairs/interval_all.npz
+  pares_interval_sha256: afca54d7debceb96ae069cfd30346d28c07de90c76f039abb10100b407781d6b
+  cache_interval: artifacts/full/cache/interval_150x150_pad255.npy
+  cache_interval_sha256: e90fcb48caf01cbfd10375533a6b393b59c2d73036dd21f9f8e3d8ef6e2cde3a
+  codes_interval: artifacts/full/openiris/interval/codes.npz
+  codes_interval_sha256: 3092d8929786263dfd697cf168dc8487dd0e76361c03fda608b8bf51e50dcf5d
+  codes_qualidade: {thousand: artifacts/full/openiris/thousand/codes.npz, interval: artifacts/full/openiris/interval/codes.npz,
+                    lamp: artifacts/full/openiris/lamp/codes.npz}
+  limiar_a_priori: results/full/complementar/e1_alcance/limiar_a_priori.csv
+  limiar_a_priori_sha256: 5ac94a300cc0eb546d1699080df1cc0ea613771fc14372257d11e9c7abe57155
+  manifestos_casia: [data/manifests/thousand.csv, data/manifests/interval.csv, data/manifests/lamp.csv, data/manifests/syn.csv]
+
+# Seção 5: valores publicados que os controles reproduzem.
+controles:
+  r0:
+    preprocess: {height: 150, width: 150, pad_value: 255}
+    baseline: {openiris_version: "1.11.2", ort_threads: 1, shard_size: 200, score_chunk: 4096, score_block: 128,
+               matcher: {rotation_shift: 15, normalise: true, norm_mean: 0.45, norm_gradient: 0.00005,
+                         separate_half_matching: true}}
+    e1: {n_boot: 1000, ci_level: 0.95, fmr_targets: [0.01, 0.001], nan_policy: reject}
+    train: {eval_batch_size: 64}
+  r2: {n_imagens: 2639, opencv: "5.0.0"}
+  r3:
+    tolerancia_escore: 1.0e-4
+    tolerancia_eer: 3.0e-4
+    eer: {"0": 0.1574115539632781, "1": 0.1671625, "2": 0.1728616211374832, "3": 0.184804, "4": 0.16468875951634573}
+  r4: {eer_reject: 0.01600985221674877, eer_omit: 0.0, n_imagens: 2639, sem_template: 25, genuinos_sem_comparacao: 143,
+       impostores_sem_comparacao: 37824}
+  r5: {max_impostor: 2000000, semente: 20261215, nome: interval_all, genuinos: 8932, impostores: 2000000,
+       impostores_todos: 3463665}
+  r6:
+    versoes: {open_iris: "1.11.2", onnxruntime: "1.16.3", opencv: "4.7.0", numpy: "1.24.4", python: "3.10.0",
+              pipeline_config_sha256: 3bb0b7715f64a9c2e9058bb6d8a65d14262403ba9233d7fb9b5cc07cfdf96ecf,
+              segmentation_model_sha256: 1228a1c760791749fceeedf9322e24f098aac80234368e1beee156e1e8fa57e7}
+    impressao_digital: 24de9c1579ae8b45
+  r7: {n_linhas: 64, primeira: null, ultima: null}   # identificadores retirados da versão pública
+  r8:
+    semente: 2140713566
+    n_pessoas: 249
+    a: [0.16938568692342143, 0.15522836881062002, 0.18305817009189257]
+    b: [0.01600985221674877, 0.0025734455093430904, 0.036396625372547946]
+    diff: [0.15337583470667265, 0.12864190899310027, 0.17440284544697732]
+  r9:
+    tolerancia: 1.0e-12
+    fmr: [0.773487, 0.711404, 0.8297925, 0.752945, 0.772218]
+    fnmr: [0.010300044782803403, 0.014330497089117778, 0.008396775638154948, 0.015785938199731304,
+           0.010412001791312136]
+  r10:
+    tolerancia: 1.0e-12
+    reject:
+      falsos_aceites: [8648, 4141, 7671, 7951, 8092]
+      fmr: [0.00108643216080402, 0.0005202261306532664, 0.0009636934673366834, 0.0009988693467336684,
+            0.0010165829145728643]
+      fnmr: [0.13057731844196255, 0.16353529738743747, 0.12801556420233462, 0.14782898760215712, 0.1398154325105626]
+    omit:
+      falsos_aceites: [7295, 3392, 6705, 6248, 7240]
+      fmr: [0.0010625464818568913, 0.000514638366411593, 0.0009708438435686048, 0.0009294621808711387,
+            0.0010706324628184428]
+      fnmr: [0.007487309644670051, 0.00706224011616395, 0.007593975446146058, 0.005386462457005646,
+             0.005782946732635096]

@@ -1,0 +1,1952 @@
+# Parâmetros das análises complementares (post hoc) da revisão de 19/11/2026.
+# Nesta versão pública ficam só as seções dos blocos do E1; as dos demais blocos foram retiradas, sem mudar valores.
+#
+# Uma seção por bloco do plano (docs/registros/plano_analises_complementares_20261119.md), com o nome
+# do módulo em src/irisauth/experiments/complementar/. Os valores foram fixados junto com a
+# especificação de cada bloco, antes de qualquer cálculo novo. Mudar um valor exige adendo datado no
+# plano, escrito antes de a análise rodar. Este arquivo é copiado com o código na cópia congelada.
+#
+# Nenhum parâmetro daqui altera as análises registradas em docs/protocolo.md (seções 1 a 18).
+
+# ---------------------------------------------------------------------------
+# C03 — E1: alcance da conclusão — curva inteira de operação, três estimandas, limiar a priori e suporte das taxas
+# Especificação: docs/registros/plano_analises_complementares_20261119/C03_e1_alcance.md
+# ---------------------------------------------------------------------------
+e1_alcance:
+  bloco: 3                      # C03 (item M03). Não sorteia nada novo; SeedSequence([20261215, 3, i]) fica reservada a este bloco
+  item_do_plano: M03
+  rotulo: "COMPLEMENTAR, post hoc"
+  folds: [0, 1, 2, 3, 4]        # índices; relatados como Fold 1 a Fold 5
+  n_folds: 5                    # passado sempre a paired_bootstrap_folds, aggregate_folds e fold_bootstrap_seeds
+  exige_todos_os_folds_na_execucao_oficial: true   # --folds só é aceito com --rascunho
+  conjuntos_de_pares:
+    teste: "thousand_test_fold{k}"
+    validacao: "thousand_val_fold{k}"
+    zero_erro_publicado: "interval_all"
+  sistemas:
+    a: cnn
+    b: openiris
+    exploratoria: {sistema: resnet50, variante: resnet50}
+  linhas:                       # códigos usados nos CSV; m = isnan(escore de B)
+    L1: {sistema: cnn, pares: todos, politica: reject, niveis_de: "P1.a"}
+    L2: {sistema: openiris, pares: todos, politica: reject, niveis_de: "P1.b"}
+    L3: {sistema: openiris, pares: comparados_por_b, politica: omit, niveis_de: "P2.b"}      # igual a B nos pares em comum
+    L4: {sistema: cnn, pares: em_comum, politica: omit, niveis_de: "P2.a"}                   # A ausente onde m
+    L5: {sistema: cnn, pares: complemento, politica: omit, niveis_de: "bootstrap_metrics"}   # A ausente onde nao m; genuínos e impostores restritos; limiar próprio
+    L6: {sistema: resnet50, pares: todos, politica: reject, exploratoria: true, niveis_de: "P3.a"}
+    L7: {sistema: resnet50, pares: em_comum, politica: omit, exploratoria: true, niveis_de: "P4.a"}
+  pareamentos:                  # diferença = a − b, mesmos pares e mesmas multiplicidades
+    P1: {estimanda: sistema_de_captura_unica, a: L1, b: L2, politica: reject, exploratoria: false}
+    P2: {estimanda: comparador_pares_em_comum, a: L4, b: L3, politica: omit, exploratoria: false}
+    P3: {estimanda: sistema_de_captura_unica, a: L6, b: L2, politica: reject, exploratoria: true}
+    P4: {estimanda: comparador_pares_em_comum, a: L7, b: L3, politica: omit, exploratoria: true}
+  origem_das_celulas:           # coluna "origem" de fnmr_fmr_baixa, diferencas e estimandas
+    analise_registrada: [{pareamento: P1, metrica: "eer"}]
+    sensibilidade_registrada: [{pareamento: P2, metrica: "eer"}]
+    desfecho_registrado: [{pareamento: P1, metricas: ["fnmr@fmr=0.01", "fnmr@fmr=0.001"]}, {pareamento: P2, metricas: ["fnmr@fmr=0.01", "fnmr@fmr=0.001"]}]
+    descritivo_publicado: [{pareamento: P1, metrica: "auc"}]
+    demais: post_hoc
+    rotulo_registrado_fonte: "results/full/e1/csv/nao_inferioridade.csv, coluna verdict (linhas independent e common), copiado literalmente"
+  fmr_relatados: [0.01, 0.001, 0.0001, 0.00001]
+  fmr_so_para_localizar_cruzamento: [0.0005, 0.0002]   # só estimativas pontuais em cruzamento.csv
+  metricas_bootstrap: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001", "fnmr@fmr=0.0001", "fnmr@fmr=1e-05", "auc"]
+  bootstrap:
+    n_boot: 1000
+    ci_level: 0.95
+    semente: 20261215            # e1.bootstrap_seed; fold k usa fold_bootstrap_seeds(20261215, 5)[k]
+    sementes_esperadas_por_fold: [3224495823, 1751579679, 959147293, 1458860981, 71024565]
+    modo_agregado: independent   # estratificado por fold; agregado = média dos folds
+    n_individuos_por_fold: 200
+    correcao_multiplicidade: nenhuma   # IC descritivos; frases só para agregados
+  cruzamento:
+    comparacoes: [[L1, L2], [L6, L2]]   # a segunda é exploratória
+    fmr_min: 0.00001
+    fmr_max: 0.01
+    grade: "{fmr_min} ∪ {j / n_impostor : j inteiro, ceil(fmr_min * n_impostor) <= j <= floor(fmr_max * n_impostor)}"
+    falsos_aceites_tolerados: "floor(f * n_impostor * (1 + FMR_REL_TOL))"
+    funcao: "biometric.roc_at_fmr(gen, imp, grade, 'reject')"
+    empate_conta_contra_a: true      # I(f) = 1 se FNMR_A(f) − FNMR_B(f) >= 0
+    funcionais: [fmr_cruzamento_max_I1, fa_tolerados_cruzamento, fmr_primeira_a_menor_min_I0, trocas_de_sinal]
+    situacoes: [S1_a_menor_em_toda_a_faixa, S2_a_nao_menor_em_nenhum_ponto, S3_cruzamento_unico_a_menor_acima, S4_cruzamento_unico_a_menor_abaixo, S5_cruzamento_nao_unico]
+    agregado: curva_media        # média dos D_k(f) na grade comum; min e max de f× e f⁻ por fold relatados; média dos f× não é calculada
+    pontos_de_localizacao: [0.01, 0.001, 0.0005, 0.0002, 0.0001, 0.00001]
+    n_impostores_esperado_por_fold: 7960000
+  suporte:
+    alvos: [0.01, 0.001, 0.0001, 0.00001]
+    limiar: "biometric.threshold_at_fmr(gen, imp, alvo, politica_da_linha)['threshold'] nos dados originais"
+    minimo_pares_de_individuos: 30
+    regra_agregado: todos_os_folds   # agregado com suporte só se os cinco folds tiverem p_FA >= 30; soma dos p_FA relatada
+    n_maiores_pares: 10
+    f30: "FMR realizada no maior escore impostor observado t30 com p_FA(t30) >= 30"
+    linhas_da_figura: [L1, L2, L3, L4]
+  zero_erro:
+    alfa_unilateral: 0.05        # LS = 1 − alfa^(1/m)
+    unidade_genuinos: individuos_com_ao_menos_um_genuino_no_denominador
+    unidade_impostores: pares_de_individuos_no_denominador   # só referência (pares compartilham indivíduos)
+    eer_zero: "separação completa dos escores válidos"        # sem limite
+    celulas_publicadas:
+      - {dataset: interval, pairset: interval_all, sistema: openiris, politica: omit, arquivo_do_fold: 0, folds_identicos: [0, 1, 2, 3, 4], metricas: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001"]}
+  limiar_a_priori:
+    chaves: ["eer", "fmr_0.01", "fmr_0.001"]
+    alvos_fmr: [0.01, 0.001]
+    sistemas_com_limiar_gravado: [cnn, resnet50]   # resnet50 exploratória; model_meta.json["thresholds"]; taxas de validação de threshold_details
+    politica_a: reject
+    regra_b:
+      eer: "biometric.eer_with_threshold(gen_val, imp_val, nan_policy=politica)[1]"
+      fmr: "scoring.impostor_threshold_at_fmr(imp, alvo); reject: todos os impostores de validação (NaN no denominador); omit: só os com escore"
+      limiar_nao_finito: interrompe
+    politicas_b: [reject, omit]    # cada limiar aplicado ao teste com a mesma política (L2 e L3)
+    funcao_teste: "biometric.rates_at_threshold(gen, imp, limiar, politica)"
+    ic: "réplicas pelas multiplicidades do E1; FNMR = Σ M_s FNM_s / Σ M_s G_s; FMR = Σ M_s M_u FA_su / Σ M_s M_u I_su"
+  razao_eer:
+    pareamentos: [P1, P2]
+    agregado: razao_das_medias    # réplica b = média das réplicas b de A / média das réplicas b de B
+    replica_com_denominador_zero: ausente
+  interpolacao:
+    delta_pp: 1.0
+    nivel_ic: 0.95
+    grade_r_centesimos: [0, 10, 20, 30, 40, 50, 60, 70, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100]   # r = p/100; 29 valores
+    peso_comparacao_impossivel: "(100 - p) / 100"   # float64
+    estimativa_pontual: "biometric.eer(gen_B, imp_B, 'reject', genuine_weights, impostor_weights)"
+    replicas: "PairScoreSet reject reponderado (dependência D2) + evaluate(M_k, ('eer',))"
+    eer_a_de: "P1.a"
+    ponto_de_virada: "menor r com limite superior do IC agregado de D(r) >= delta; r*_k com o IC do fold"
+  ablacoes:
+    fold: 0
+    semente_do_fold: 3224495823
+    variantes: [sem_aumento, margem_zero, entrada_128]
+    referencia: cnn
+    leituras: [todos_os_pares_reject, pares_em_comum_omit]
+    metricas: ["eer"]
+    braco_exploratorio_cinco_folds: {variante: resnet50, referencia: cnn, leituras: [todos_os_pares_reject, pares_em_comum_omit], metricas: ["eer"]}
+  det:
+    linhas: [L1, L2, L3, L4]
+    fmr_min: 0.00001
+    fmr_max: 0.5
+    fnmr_min: 0.00001
+    fnmr_max: 0.5
+    grade: roc_fmr_grid_e1      # irisauth.experiments.e1_analysis.ROC_FMR_GRID restrita a [fmr_min, fmr_max]
+    media: linear_entre_folds    # média e min-max na escala linear; depois ndtri
+    fora_dos_limites: cortar_no_limite
+    sombra: "FMR < f30*"
+    dpi: 200
+  tolerancias_controle:
+    mesmo_caminho: 0.0
+    caminhos_diferentes: 1.0e-12
+    pontos_percentuais: 1.0e-9
+    controles_vetoriais: "desvio máximo absoluto contra 0, ou array_equal(equal_nan=True) contra True"
+  saidas:
+    niveis: fnmr_fmr_baixa.csv
+    diferencas: diferencas.csv
+    estimandas: estimandas.csv
+    cruzamento: cruzamento.csv
+    suporte: suporte_fmr.csv
+    suporte_limite_30: suporte_limite_30.csv
+    zero_erros: zero_erros.csv
+    limiares_b_validacao: limiares_b_validacao.csv
+    limiar_a_priori: limiar_a_priori.csv
+    razao_eer: razao_eer.csv
+    interpolacao: interpolacao_reject_omit.csv
+    ablacoes: ablacoes_pares_em_comum.csv
+    figura_det: fig_det_politicas.png
+    resumo: resumo.json
+    relatorio: relatorio.md
+  artefatos:
+    escores_b_validacao: "scores_openiris_thousand_val_fold{k}.npz"   # em artifacts/full/complementar/e1_alcance/; nunca sobrescrito
+  # Acréscimo de 19/11/2026 (implementação do bloco): valores que a especificação fixa no texto dos controles
+  # (C1, C2, C4 a C8 e C14) e que não estavam no YAML. Conferidos como controles literais, além da comparação com os CSV.
+  valores_fixados_nos_controles:
+    c1_agregado_diff:            # [estimate, ci_low, ci_high] de P1, agregado independent
+      "fnmr@fmr=0.001": [-0.031594976256443294, -0.044319346599904046, -0.019176332774390775]
+      "eer": [-0.11736812605050659, -0.1292659903271762, -0.10593960669979519]
+    c2_agregado_diff:            # [estimate, ci_low, ci_high] de P2, agregado common
+      "fnmr@fmr=0.001": [0.08463102393642735, 0.07558460393468693, 0.09312826749723678]
+      "eer": [0.012480447788177078, 0.010430982884576704, 0.014650676034333359]
+    c4_replica0_agregado: -0.11557356105689387
+    c5_agregado_pp:              # [diff_pp, ci_low_pp, ci_high_pp]
+      independent: [-11.736812605050659, -12.92659903271762, -10.593960669979518]
+      common: [1.2480447788177078, 1.0430982884576703, 1.4650676034333359]
+    c6_fold0_ausentes: [2237, 1094418]          # genuínos e impostores sem escore de B no fold 0
+    c7_agregado_diff_eer_vs_openiris: -0.12007340299998796
+    c8_sem_aumento_diff: [0.009299339790858497, 0.005814380412383073, 0.01323790864801268]
+    c14_interval: {n_genuine: 8932, n_genuine_not_compared: 143}
+
+# ---------------------------------------------------------------------------
+# C05 — E1: anatomia das falhas do open-iris e erros de A por condição de captura, sem rodar o open-iris
+# Especificação: docs/registros/plano_analises_complementares_20261119/C05_e1_falhas.md
+# ---------------------------------------------------------------------------
+e1_falhas:
+  bloco: 5
+  rotulo: "COMPLEMENTAR, post hoc"
+  plano: docs/registros/plano_analises_complementares_20261119.md
+  item_plano: M05
+  bases: [thousand, interval, lamp]
+  codigo_base: {thousand: 0, interval: 1, lamp: 2}
+  folds: [0, 1, 2, 3, 4]
+  sistemas:
+    A: {sistema: cnn, variante: null}
+    resnet50: {sistema: resnet50, variante: resnet50, exploratorio: true}
+    B: {sistema: openiris}
+  codigo_sistema: {cnn: 0, resnet50: 1}
+  entradas:
+    codes: "artifacts/full/openiris/{base}/codes.npz"
+    falhas: "artifacts/full/openiris/{base}/failures.csv"
+    lote_piloto: artifacts/full/openiris/thousand/shards/shard_000000_000200.npz
+    log_extracao: artifacts/full/openiris/thousand/extract.log
+    cache_npy: artifacts/full/cache/thousand_150x150_pad255.npy
+    cache_json: artifacts/full/cache/thousand_150x150_pad255.json
+    manifesto: data/manifests/thousand.csv
+    image_props: docs/registros/conferencias/e1_20261117/image_props.csv
+    manifesto_conferencias: docs/registros/conferencias/MANIFESTO_SHA256.txt
+    pares: "data/pairs/thousand_test_fold{k}.npz"
+    model_meta_A: "artifacts/full/e1/fold{k}/model_meta.json"
+    model_meta_resnet50: "artifacts/full/e1_variantes/resnet50/fold{k}/model_meta.json"
+    contouring_openiris: .venv-openiris/lib/python3.10/site-packages/iris/nodes/vectorization/contouring.py
+  campos_qualidade_em: IrisCodes.extra
+  controles:
+    falhas_publicadas: results/full/baseline/falhas_openiris.csv
+    falhas_publicadas_linhas: [2, 21]
+    metricas_por_fold: results/full/e1/csv/metricas_por_fold.csv
+    falhas_extracao: results/full/e1/csv/falhas_extracao.csv
+    falhas_extracao_linhas: [3, 5, 7, 9, 11]
+    bootstrap: results/full/e1/csv/bootstrap.csv
+    variantes_metricas: results/full/e1/csv/exploratorio_variantes_metricas.csv
+    variantes_bootstrap: results/full/e1/csv/exploratorio_variantes_bootstrap.csv
+    analises_bootstrap: [frame_gap_adjacent, frame_gap_non_adjacent, common]
+    metricas_bootstrap: [eer, "fnmr@fmr=0.01", "fnmr@fmr=0.001"]
+    tolerancia_contagens: 0
+    tolerancia_taxas: 1.0e-12
+    cache_npy_sha256: cde3e4caa8d99386988f121e7bea19731e349c7565541121681a5ca5ef97eb0b
+    manifesto_thousand_sha256: aba4ffe33cad2736870527d8add81a3b029a975bc1b25592f4aad50f97301301
+    image_props_sha256: 0f0797ce8b8456df87dfa9de1ecf3d3f2fa1d1d304216c168cd17938939d0597
+    image_props_linha_manifesto: 13
+    image_props_linhas: 38851
+    n_genuinos_por_fold: [17997, 17990, 17990, 17987, 17988]
+    n_impostores_por_fold: 7960000
+    imagens_sem_template_por_fold: [285, 360, 274, 324, 313]
+    genuinos_sem_comparacao_por_fold: [2237, 2839, 2188, 2578, 2425]
+    impostores_sem_comparacao_por_fold: [1094418, 1368964, 1053637, 1237833, 1197642]
+    estrutura_bases:
+      thousand: {n_imagens: 20000, n_individuos: 1000, n_olhos: 2000, indices: [0, 9], imagens_por_indice: 2000, imagens_por_olho: 10}
+      interval: {n_imagens: 2639, n_individuos: 249, n_olhos: 395, indices: [1, 26]}
+      lamp: {n_imagens: 16212, n_individuos: 411, n_olhos: 819, indices: [1, 21]}
+    n_falhas_por_base: {thousand: 1556, interval: 25, lamp: 362}
+    lote_piloto_fingerprint: 24de9c1579ae8b45
+    lote_piloto_imagens_processadas_na_extracao: 19800
+    log_extracao_linhas:
+      1: "0 imagens reaproveitadas"
+      16: "200 imagens reaproveitadas"
+      24: "200 imagens reaproveitadas"
+    tamanho_imagens_thousand: [640, 480]
+    caixa_640x480: [0, 19, 150, 131]
+    conferencia_nucleo_q:
+      n_imagens: 16
+      imagens: primeiras_do_cache
+      referencia: "cv2.Laplacian(recorte_float64, cv2.CV_64F, ksize=1)[1:-1, 1:-1]"
+      tolerancia_relativa: 1.0e-9
+    consistencia_interna:
+      - todos_igual_soma_dos_estados
+      - celulas_somam_genuinos_do_fold
+      - celulas_nos_pares_em_comum_reproduzem_common
+      - r_B_restantes_igual_pares_em_comum
+      - permutacao_preserva_totais_do_estrato
+      - listas_respeitam_alocacao_e_estado
+  bootstrap:
+    n_boot: 1000
+    nivel: 0.95
+    metodo_ic: percentil
+    semente_e1: 20261215
+    sementes_por_fold_esperadas: [3224495823, 1751579679, 959147293, 1458860981, 71024565]
+    n_individuos_por_fold: 200
+    multiplicidades: draw_multiplicities_uma_vez_por_fold_passadas_explicitamente
+    ordem_individuos_fold: pairset_subjects
+    min_individuos_para_ic: 30
+    contraste_com_ic: as_duas_parcelas_com_ic
+    agregado: media_dos_folds
+    razao_agregada: razao_das_medias_dos_folds
+    replica_agregada_valida: valida_nos_cinco_folds
+    modo_agregado: independent
+    limiar_fixo_nas_replicas: true
+    auc_imagens:
+      ordem_individuos: subject_id_crescente
+      peso_do_par: produto_das_multiplicidades_dos_individuos_das_duas_imagens
+      min_individuos_com_falha_para_ic: 30
+  limiares_a_priori: [eer, fmr_0.01, fmr_0.001]
+  limiares_a_priori_origem:
+    eer: biometric.eer_with_threshold_na_validacao
+    fmr_0.01: scoring.impostor_threshold_at_fmr_na_validacao
+    fmr_0.001: scoring.impostor_threshold_at_fmr_na_validacao
+  limiar_recalibrado: biometric.threshold_at_fmr
+  indice_limiar: {fmr_0.01: 0, fmr_0.001: 1}
+  limiar_principal: fmr_0.001
+  alvos_fmr: [0.01, 0.001]
+  alvo_fmr_mapas: 0.001
+  politica_B: reject
+  politica_pares_em_comum: omit
+  estados_B: {0: duas_com_template, 1: uma_falha, 2: duas_falham}
+  contrastes_estado: [[1, 0], [2, 0]]
+  contraste_ajustado:
+    estado: 1
+    referencia: 0
+    estrato: celula_par_de_indices
+    celulas: as_da_amostra_observada_com_os_dois_estados
+    pesos: genuinos_do_estado_1_na_celula
+    replica_celula_sem_massa: sai_da_soma_da_replica
+    limiares: [fmr_0.01, fmr_0.001]
+  quadros:
+    bloco_iniciais: [0, 4]
+    bloco_finais: [5, 9]
+    contrastes_bloco: [[mistos, iniciais], [finais, iniciais]]
+    grandezas_bloco: [a_fracao_sem_comparacao, b_fnmr_a_priori, c_fnmr_pares_em_comum_recalibrado]
+    faixas_distancia: [[1, 1], [2, 2], [3, 3], [4, 5], [6, 9]]
+    contraste_faixas: [[6, 9], [1, 1]]
+    mapa_media_dos_folds: media_dos_valores_por_fold
+  taxonomia:
+    regex_numero: '(?<![A-Za-z_\d.])-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![A-Za-z_\d])'
+    marcador_numero: "<n>"
+    ordem_linhas: [base, n_decrescente, chave]
+    parcelas_topo: [0.01, 0.05, 0.10, 0.20]
+    arredondamento_topo: teto
+    n_permutacoes: 1000
+    estrato_permutacao: {thousand: indice_de_quadro, interval: nenhum, lamp: nenhum}
+    algoritmo_permutacao: "um gerador por base; para p em 0..999 e estratos em ordem crescente: rotulos[rng.permutation(n_estrato)], imagens do estrato em ordem de image_id"
+    estatisticas_permutacao: [parcela_topo_0.10, olhos_com_falha, concordancia_no_olho]
+    percentis_referencia: [2.5, 50, 97.5]
+    metodo_percentil: linear
+  qualidade_openiris:
+    campos: [sharpness, occlusion90, occlusion30, offgaze, pupil_iris_ratio, mask_fraction]
+    conversao: float64
+    finito: numpy.isfinite
+    quantis: [0.25, 0.5, 0.75]
+    metodo_quantil: linear
+    por_indice_so_em: thousand
+  propriedades_imagem:
+    variaveis: [mean, std, center_mean, sat, dark, lapvar, bytes]
+    incluir_q_thousand: true
+    auc_estratificada_por_indice_so_em: thousand
+    auc_global: [thousand, interval, lamp]
+    medianas_por_origem: [algoritmo, validador]
+  medida_q:
+    nome: variancia_do_laplaciano_cache150
+    nucleo: [[0, 1, 0], [1, -4, 1], [0, 1, 0]]
+    caixa: irisauth.models.augment.content_box
+    assinatura_caixa: "content_box(orig_width, orig_height, height, width)"
+    caixa_extremos: x1_y1_exclusivos
+    regiao: "linhas y0+1..y1-2 e colunas x0+1..x1-2, inclusive"
+    interior_640x480: {linhas: [20, 129], colunas: [1, 148], n_pixels: 16280}
+    escala: niveis_de_cinza_0_255_float64
+    estimador: "numpy.var(L, ddof=0)"
+    ddof: 0
+    direcao: menor_e_pior
+    direcao_oposta_calculada: false
+    desempate: image_id_crescente
+    piso_log: 1.0e-12
+    bloco_leitura_imagens: 1000
+    leitura_cache: "numpy.load(mmap_mode='r') apos conferir o SHA-256; sem load_cache"
+  descarte:
+    m_inicio: 0
+    m_fim: 40
+    divisor_r: 200
+    incluir_r_B: true
+    n_imagens_por_fold: 4000
+    regra_n: "floor(r * N + 0.5)"
+    unidade: imagem
+    limiar_fixado_em_r0: true
+    relatar_fmr_restante: true
+    agregado_r_B: media_dos_folds_cada_um_no_seu_r_B
+    curvas:
+      A_q_apriori: {sistema: cnn, ordem: q, limiar: a_priori}
+      A_q_recalibrado: {sistema: cnn, ordem: q, limiar: recalibrado_teste}
+      A_ordemB_recalibrado: {sistema: cnn, ordem: B, limiar: recalibrado_teste}
+      B_ordemB_recalibrado: {sistema: openiris, ordem: B, limiar: recalibrado_teste, politica: reject}
+    contrastes:
+      - [A_q_recalibrado, B_ordemB_recalibrado]
+      - [A_ordemB_recalibrado, A_q_recalibrado]
+    reducao: {curva: A_q_apriori, r_final: 0.10, r_inicial: 0.0, alvos: [0.01, 0.001]}
+  quartis_q:
+    variaveis: [q_min, dif_abs_ln_q]
+    quantis: [0.25, 0.5, 0.75]
+    metodo_quantil: linear
+    cortes: entre_os_genuinos_do_fold_sem_peso_fixos_nas_replicas
+    atribuicao: "Q1 v<=c1; Q2 c1<v<=c2; Q3 c2<v<=c3; Q4 v>c3"
+    limiares: [fmr_0.01, fmr_0.001]
+    contraste: [4, 1]
+  concentracao_A:
+    limiares: [fmr_0.01, fmr_0.001]
+    parcelas_topo: [0.05, 0.10, 0.20]
+    n_permutacoes: 1000
+    estrato_permutacao: celula_par_de_indices
+    algoritmo_permutacao: "um gerador por (sistema, limiar, fold); celulas em ordem lexicografica de (i, j): indicadores[rng.permutation(n_celula)], genuinos na ordem do arquivo de pares"
+    percentis_referencia: [2.5, 50, 97.5]
+    metodo_percentil: linear
+    limiar_figura: fmr_0.001
+  inspecao:
+    base: thousand
+    n_falhas: 50
+    n_controles: 50
+    minimo_por_indice_com_falha: 1
+    alocacao: maiores_restos_proporcional_a_falhas_menos_um
+    alocacao_esperada: [1, 1, 1, 1, 3, 6, 8, 9, 10, 10]
+    desempate_resto: indice_menor
+    ordem_candidatos: image_id_crescente
+    sorteio: "rng.choice(n, size, replace=False), indices em ordem crescente, um gerador"
+    ordem_antes_do_embaralhamento: falhas_por_indice_e_image_id_depois_controles
+    prefixo_codigo: I
+    n_extremos_por_tipo: 50
+    limiar_extremos: fmr_0.001
+    desempate_extremos: [fold, image_id_a, image_id_b]
+  sementes:
+    funcao: comum.semente
+    permutacao_falhas: [10, codigo_base]
+    permutacao_erros_A: [20, codigo_sistema, indice_limiar, fold]
+    bootstrap_auc_imagens: [30, codigo_base]
+    inspecao_falhas: [40]
+    inspecao_controles: [41]
+    inspecao_ordem_cega: [42]
+  leitura:
+    resultados_principais:
+      R1: {analise: C05.1, grandeza: parcela_topo_0.10, base: thousand, acompanha: [concordancia_no_olho, olhos_com_falha]}
+      R2: {analise: C05.2, grandeza: auc_estratificada, variavel: q, base: thousand}
+      R3: {analise: C05.3, grandeza: delta_1, sistema: cnn, limiar: fmr_0.001, nivel: agregado}
+      R4: {analise: C05.3, grandeza: delta_1_ajustado, sistema: cnn, limiar: fmr_0.001, nivel: agregado}
+      R5: {analise: C05.4, grandeza: mistos_menos_iniciais, sistema: cnn, limiar: fmr_0.001, nivel: agregado}
+      R6: {analise: C05.4, grandeza: eer_6a9_menos_eer_1, sistema: cnn, conjunto: todos_os_pares, nivel: agregado}
+      R7: {analise: C05.4, grandeza: eer_6a9_menos_eer_1, sistema: openiris, conjunto: pares_em_comum, nivel: agregado}
+      R8: {analise: C05.5, grandeza: parcela_topo_0.10, sistema: cnn, limiar: fmr_0.001, nivel: agregado}
+      R9: {analise: C05.5, grandeza: fnmr_L_menos_R, sistema: cnn, limiar: fmr_0.001, nivel: agregado}
+      R10: {analise: C05.6, contraste: [A_q_recalibrado, B_ordemB_recalibrado], r: r_B, alvo: 0.001}
+      R11: {analise: C05.6, contraste: [A_ordemB_recalibrado, A_q_recalibrado], r: r_B, alvo: 0.001}
+      R12: {analise: C05.6, grandeza: reducao, curva: A_q_apriori, alvo: 0.001}
+      R13: {analise: C05.6, grandeza: Q4_menos_Q1, variavel: q_min, sistema: cnn, limiar: fmr_0.001}
+      R14: {analise: C05.6, grandeza: Q4_menos_Q1, variavel: dif_abs_ln_q, sistema: cnn, limiar: fmr_0.001}
+    demais: tabela_com_etiqueta_secundario
+    sem_ic: sem_leitura_relatar_contagens
+  figuras:
+    fig_falhas_por_indice: {paineis: [thousand, interval, lamp], grandeza: taxa_de_falha_por_indice, empilhado_por: origem}
+    fig_mapas_quadros:
+      paineis: [fracao_sem_comparacao_B, cnn_apriori_fmr_0.001, resnet50_apriori_fmr_0.001, cnn_comum_recalibrado_0.001, resnet50_comum_recalibrado_0.001, openiris_comum_recalibrado_0.001]
+      agregado: media_dos_folds
+      triangulo: superior
+      escala_fnmr: comum_aos_cinco_paineis_de_0_ao_maximo
+      escala_fracao: propria_de_0_ao_maximo
+    fig_erro_descarte: {paineis: [0.01, 0.001], curvas: [A_q_apriori, A_q_recalibrado, A_ordemB_recalibrado, B_ordemB_recalibrado], agregado: media_dos_folds, faixa: ic_agregado, linha_vertical: media_r_B}
+    fig_concentracao_erros_A: {paineis: [cnn, resnet50], limiar: fmr_0.001, linhas: uma_por_fold, referencia: diagonal}
+  saidas:
+    pasta: results/full/complementar/e1_falhas
+    falhas_mensagens: falhas_mensagens.csv
+    falhas_por_indice: falhas_por_indice.csv
+    falhas_por_lado: falhas_por_lado.csv
+    falhas_por_olho_hist: falhas_por_olho_hist.csv
+    falhas_concentracao: falhas_concentracao.csv
+    falhas_imagens: falhas_imagens.csv
+    qualidade_openiris: qualidade_openiris.csv
+    propriedades_imagem: propriedades_imagem.csv
+    propriedades_auc: propriedades_auc.csv
+    erros_estado: erros_A_por_estado_B.csv
+    erros_estado_eer: erros_A_por_estado_B_eer.csv
+    erros_estado_contrastes: erros_A_por_estado_B_contrastes.csv
+    quadros_mapa: quadros_mapa.csv
+    quadros_blocos: quadros_blocos.csv
+    quadros_distancia: quadros_distancia.csv
+    erros_por_individuo: erros_por_individuo.csv
+    erros_por_olho: erros_por_olho.csv
+    concentracao_erros_A: concentracao_erros_A.csv
+    erro_descarte: erro_descarte.csv
+    erro_descarte_contrastes: erro_descarte_contrastes.csv
+    erros_quartil_q: erros_A_por_quartil_q.csv
+    nota_baseline: nota_baseline_openiris_rascunho.md
+    inspecao_lista_cega: inspecao_lista_cega.csv
+    inspecao_chave: inspecao_chave.csv
+    inspecao_extremos: inspecao_pares_extremos.csv
+    resumo: resumo.json
+    relatorio: relatorio.md
+    figuras: [fig_falhas_por_indice.png, fig_mapas_quadros.png, fig_erro_descarte.png, fig_concentracao_erros_A.png]
+  artefatos:
+    pasta: artifacts/full/complementar/e1_falhas
+    q: qualidade_q_thousand.npz
+  execucao:
+    processos: 1
+    threads_blas: 2
+    custo_estimado_min: 35
+
+# ---------------------------------------------------------------------------
+# C06 — E1 e E2: protocolo de uso — impostores do mesmo lado do olho, referência fixa e políticas de tentativa iguais para A e B
+# Especificação: docs/registros/plano_analises_complementares_20261119/C06_e1_uso.md
+# ---------------------------------------------------------------------------
+e1_uso:
+  bloco: 6
+  item_do_plano: M06
+  rotulo: "COMPLEMENTAR, post hoc"
+  rotulo_exploratorio: "EXPLORATÓRIO"
+  folds: [0, 1, 2, 3, 4]
+  execucao:
+    comando: "VECLIB_MAXIMUM_THREADS=4 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 nice -n 10 scripts/run_frozen.sh execucoes/<cópia> -m irisauth.experiments.complementar.e1_uso --config configs/full.yaml"
+    processos: 1
+    folds_parciais_na_execucao_oficial: false
+    controle_falhou: "para; causa em PROCEDENCIA.json; correção em nova cópia congelada; execução refeita inteira; definição só muda com nota datada no plano"
+  pares:
+    teste: "thousand_test_fold{fold}"
+    validacao: "thousand_val_fold{fold}"
+    entre_sensores: [interval_all, lamp_all]
+  quadros_por_classe: 10
+  par_identico: "par da mesma classe ausente dos genuínos de data/pairs (regra de idênticos, protocolo 4.3)"
+  leitura_de_entradas:
+    escores_cnn_openiris: "Execucao.escores(fold, sistema, pairset)  # float64; volta a float32 sem perda"
+    escores_resnet50: "Execucao.escores(fold, 'resnet50', pairset, variante='resnet50')"
+    escores_biohash_stolen: "Execucao.entrada(irisauth.protection.settings.protected_scores_path(cfg, fold, 'stolen', pairset)) + irisauth.experiments.common.load_scores"
+    embeddings: "Execucao.embeddings(fold, 'thousand')  # float64; float32 para o cosseno"
+    codigos_b: "Execucao.entrada(layout.codes_path(cfg, 'thousand')) + irisauth.baseline.codes.load_codes"
+    operacoes_e2: "módulo csv (campos entre aspas com vírgula)"
+  bootstrap:
+    n_boot: 1000
+    nivel: 0.95
+    intervalo: percentil
+    semente: 20261215            # = e1.bootstrap_seed = e2.bootstrap_seed
+    sementes_por_fold: "irisauth.metrics.bootstrap.fold_bootstrap_seeds(semente, 5)"
+    multiplicidades: "irisauth.metrics.bootstrap.draw_multiplicities(200, n_boot, semente_do_fold)"
+    n_individuos_por_fold: 200
+    funcao: "paired_bootstrap_folds(folds_data, metrics, n_boot=1000, seed=20261215, ci_level=0.95, nan_policy, mode='independent', n_folds=5)"
+    modo_agregado: independent   # média entre folds; réplica b = média das réplicas b
+    modo_joint: nao_calculado
+    ic_fte: nenhum               # em todas as células e nas duas ordens
+    taxas_em_limiar_fixo: "fórmulas matriciais exatas em float64 com as mesmas multiplicidades (pesos m[s] e m[s]*m[t])"
+    diferencas: replica_a_replica_mesmas_multiplicidades
+    replicas_nao_finitas: "fora do percentil; n_validas gravado"
+  politica_sem_escore: reject
+  alvos_far: [0.01, 0.001, 0.0001]
+  metricas_curva: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001", "fnmr@fmr=0.0001"]
+  sufixo_limiar_no_teste: "_lim_teste"
+  eer_sem_cruzamento: "biometric.eer_details(...)['crossing'] falso -> grava o valor devolvido e observacao 'sem cruzamento (protocolo, seção 8.2)'"
+  suporte_far_baixa:
+    colunas: [n_falsos_aceites, n_pares_de_individuos_com_fa]
+    marca_fixa:
+      alvo: 0.0001
+      texto: "suporte em poucos pares de indivíduos; IC ilustrativo"
+  multiplicidade:
+    frase_fixa: "N intervalos marginais de 95%, sem ajuste e sem teste; não se lê padrão pela contagem de intervalos que excluem zero"
+  arredondamento:
+    taxas_pct_casas: 2
+    far_fmr_realizada_pct_casas: 4
+    diferencas_pp_casas: 2
+    limiares_casas: 6
+  ordem_dos_quadros:
+    ordens: [indice, sorteio]
+    sorteio:
+      gerador: "comum.gerador(6, 1, individuo, lado).permutation(10)"   # SeedSequence([20261215, 6, 1, individuo, lado])
+      indice_semente: 1
+      codigo_lado: {L: 0, R: 1}
+      individuo: "inteiro do código de 3 dígitos ('073' -> 73)"
+      sorteios_por_classe: 1
+  orientacao_b:
+    escores: gravados
+    sonda: idx_a
+    impostoras_com_referencia_na_sonda: "exatamente metade (classe reivindicada antes da apresentada na ordem lexicográfica)"
+  transacao_politicas:
+    sistemas: [cnn, openiris]
+    k_cadastro: [1, 2]
+    n_verificacao: [1, 2, 3]
+    posicoes_inicio: [2, 3, 4, 5, 6, 7]
+    posicoes_de_cadastro_permitidas: [0, 1]
+    janela_maxima: 3
+    populacao_genuina: "fixa por fold e ordem; sai (c, s) se alguma imagem das posições s..s+2 forma par idêntico com a posição 0 ou 1"
+    tentativa_descartada_dentro_da_populacao: nenhuma
+    impostores: classes_de_outros_individuos_dois_lados
+    tentativas_do_impostor: "posições s..s+n-1 da classe apresentada, na ordem dela"
+    escore_de_transacao: "np.fmax.reduce sobre as tentativas; NaN se a classe reivindicada não tem cadastro ou nenhuma imagem apresentada tem template"
+    fte: {depende_de: [k, ordem], saida: contagem_e_fracao, ic: nenhum}
+    fta_tentativa: {depende_de: [], ic: bootstrap}
+    fta_transacao: {depende_de: [n, ordem], denominador: "todas as transações genuínas da população, inclusive de classes não cadastradas", ic: bootstrap}
+    variacoes_por_sistema: [n_menos_n1, sorteio_menos_indice]
+    variacao_de_a_menos_b: nao_calculada
+    a_k1_igual_a_k2: controle
+    saida: transacao_politicas.csv
+    figura: fig_transacao_politicas.png
+    alvo_far_da_figura: 0.001
+  referencia_fixa:
+    k_cadastro: 1
+    quadro_referencia: 0
+    quadros_sonda_genuina: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    quadros_sonda_impostora: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    ordem: indice
+    leituras: [reject, pares_em_comum]
+    populacao: "genuínos com quadro 00 em idx_a e quadro > 00 em idx_b; impostores com exatamente uma imagem no quadro 00 (= verif_bio/v6.py)"
+    saida: referencia_fixa.csv
+  impostores_por_lado:
+    leituras: [todos, mesmo_lado]
+    mesmo_lado: "lado(idx_a) == lado(idx_b) nos impostores; todos os genuínos"
+    pares_em_comum_mesmo_lado: "genuínos com escore nos dois e impostores do mesmo lado com escore nos dois"
+    comparacoes:
+      - {nome: cnn_x_openiris_reject, a: cnn, b: openiris, politica: reject, exploratoria: false}
+      - {nome: cnn_x_openiris_pares_em_comum, a: cnn, b: openiris, politica: pares_em_comum, exploratoria: false}
+      - {nome: resnet50_x_openiris_reject, a: resnet50, variante_a: resnet50, b: openiris, politica: reject, exploratoria: true}
+      - {nome: biohash_comprometido_x_nao_protegido, a: biohash_stolen, b: cnn, politica: reject, exploratoria: false}
+    saida: impostores_por_lado.csv
+  assimetria_b:
+    pares: todos
+    threads: 4
+    chunk: "baseline_setting(cfg, 'score_chunk')"
+    block: "baseline_setting(cfg, 'score_block')"
+    artefato: "fold{fold}/scores_openiris_trocado_thousand_test_fold{fold}.npz"
+    meta_artefato: [probe, gallery, matcher, codes_sha256, pairs_sha256]
+    politicas: [reject, omit]
+    quantis_abs_diferenca: [0.5, 0.99]
+    metodo_quantil: linear
+    media: float64
+    saidas: [assimetria_b.csv, assimetria_b_metricas.csv]
+  varias_capturas:
+    m_cadastro: [1, 2, 3]
+    v_verificacao: [1, 2, 3]
+    posicoes_inicio: [3, 4, 5, 6, 7]
+    posicoes_de_cadastro_permitidas: [0, 1, 2]
+    populacao_genuina: "fixa por fold e ordem; sai (c, s) se alguma imagem das posições s..s+2 forma par idêntico com a posição 0, 1 ou 2"
+    ordens: [indice, sorteio]
+    protecoes: [nao_protegido, biohash_comprometido]
+    n_bits: 128
+    token_seed: 20261215          # conferido contra e2.protection.token_seed
+    contexto_token: ""
+    class_id: "thousand:<indivíduo>:<olho>"
+    template_m_maior_que_1: "u = (e0 + e1 [+ e2]) / m em float64, nessa ordem; u / sqrt(dot(u, u)); float32 para o cosseno"
+    escore_nao_protegido: "np.einsum('ij,ij->i', T, S, dtype=np.float32)"
+    escore_protegido: "project_bits(u[None,:], P_c) e project_bits(x_float64, P_c); 1 - Hamming/128 (bits_to_words, pair_similarity)"
+    impostoras_direcoes: "as duas, cada uma com o token da classe reivindicada (o E2 avalia uma; M20)"
+    transacoes_genuinas_validacao: nao_formadas
+    far_alvo: 0.001
+    limiares:
+      a_priori_gravado:
+        nao_protegido: "artifacts/full/e1/fold{fold}/model_meta.json: thresholds.fmr_0.001"
+        biohash_comprometido: "artifacts/full/e1/fold{fold}/protected_thresholds.json: by_bits.128.scenarios.stolen.thresholds.fmr_0.001"   # limiar do MVP
+      recalibrado_validacao: "irisauth.models.scoring.impostor_threshold_at_fmr(transacoes_impostoras_de_validacao, far_alvo)  # um por (m, v, proteção, ordem)"
+    taxas_no_teste: "biometric.rates_at_threshold(..., 'reject') -> (fmr, fnmr)"
+    ciclo_de_vida:
+      fonte: "results/full/e2/dados/renovabilidade.csv (linha 'todos')"
+      aceito_antes_da_revogacao: {descricao: "Genuíno aceito antes da revogação", sucessos: 817, n: 1000, ic95: [0.7918366762890631, 0.839737158831095]}
+      novo_template_aceito: {descricao: "Novo template (novo token) aceito", sucessos: 824, n: 1000, ic95: [0.7991696851594058, 0.8463505753419543]}
+    saidas: [varias_capturas.csv, ciclo_de_vida_referencia.csv]
+    figura: fig_varias_capturas.png
+  saidas_gerais:
+    tentativas: [tentativas.csv, tentativas_transacoes.csv]
+    resumo: e1_uso_resumo.json
+    relatorio: relatorio.md
+  recursos:
+    threads_blas: 4
+    threads_casador: 4
+    nice: 10
+  controles:
+    tolerancia: 0.0
+    ordem: "1, 2, 3, 13, 4-7 antes das transações; 8 e 14 antes do escore trocado; 9-12 antes do item 6; 15-18 antes de gravar; nada gravado antes de todos passarem"
+    pares_teste:
+      n_images: 4000
+      n_subjects: 200
+      n_classes: 400
+      n_genuine: [17997, 17990, 17990, 17987, 17988]
+      n_genuine_identical_excluded: [3, 10, 10, 13, 12]
+      n_impostor: 7960000
+      n_impostor_available: 7960000
+      impostor_sampled: false
+      n_impostor_identical_excluded: 0
+      impostores_mesmo_lado: 3980000
+      pares_olhos_opostos_mesmo_individuo: 20000
+    pares_validacao:
+      n_images: 1600
+      n_subjects: 80
+      n_classes: 160
+      n_genuine: [7195, 7198, 7197, 7193, 7198]
+      n_genuine_identical_excluded: [5, 2, 3, 7, 2]
+      n_impostor: 1264000
+      n_impostor_identical_excluded: 0
+    transacoes_impostoras_por_fold:
+      grade: 955200
+      referencia_fixa: 1432800
+      varias_capturas_teste: 796000
+      varias_capturas_validacao: 126400
+    falhas_b_teste:
+      fonte: results/full/e1/csv/falhas_extracao.csv
+      n_images_without_template: [285, 360, 274, 324, 313]
+      n_genuine_not_compared: [2237, 2839, 2188, 2578, 2425]
+      n_impostor_not_compared: [1094418, 1368964, 1053637, 1237833, 1197642]
+      linhas_failures_csv: 1556
+      sem_nan: [cnn, resnet50, biohash_stolen]
+    sementes_bootstrap_por_fold: [3224495823, 1751579679, 959147293, 1458860981, 71024565]
+    metricas_por_fold:
+      fonte: results/full/e1/csv/metricas_por_fold.csv
+      sistemas: [cnn, openiris]
+      politicas: [reject, omit]
+      metricas: [eer, "fnmr@fmr=0.01", "fnmr@fmr=0.001"]
+    e1_bootstrap:
+      fonte: results/full/e1/csv/bootstrap.csv     # frações; nao_inferioridade.csv (p.p.) não entra
+      linhas: {dataset: thousand, analysis: [independent, common], scope: [fold0, fold1, fold2, fold3, fold4, aggregate], group: [a, b, diff], metric: [eer, "fnmr@fmr=0.01", "fnmr@fmr=0.001"]}
+      colunas: [estimate, ci_low, ci_high, std_error, boot_mean, bootstrap_seed]
+      diff_eer_por_fold:
+        - [-0.10670446286692672, -0.13541344171425868, -0.08284053974169273]
+        - [-0.13896609227348528, -0.16614094205071372, -0.1129820637779171]
+        - [-0.10366870483602002, -0.13070660746458246, -0.07885076074691513]
+        - [-0.12312842600169356, -0.15029306054608146, -0.09645000975953101]
+        - [-0.11437294427440739, -0.1433816821001409, -0.08559859962295688]
+      agregado_a_eer: 0.020150771631922814
+      agregado_b_eer: 0.1375188976824294
+      agregado_diff_eer: [-0.11736812605050659, -0.1292659903271762, -0.10593960669979519]
+      agregado_diff_fnmr_fmr_0.001: [-0.031594976256443294, -0.044319346599904046, -0.019176332774390775]
+      pares_em_comum_agregado_diff_eer: [0.012480447788177078, 0.010430982884576704, 0.014650676034333359]
+    resnet50_x_openiris:
+      fonte: [results/full/e1/csv/exploratorio_variantes_metricas.csv, results/full/e1/csv/exploratorio_variantes_bootstrap.csv]
+      filtro: {variant: resnet50, dataset: thousand, comparison: vs_openiris, nan_policy: reject}
+      agregado_a_eer: [0.017445494682441446, 0.015718549588114892, 0.019010788020999692]
+      agregado_diff_eer: [-0.12007340299998796, -0.13149619646883196, -0.10834335616237876]
+    e2_hipotese:
+      fonte: results/full/e2/dados/hipotese.csv
+      filtro: {protected_system: biohash_stolen, metric: [eer, "fnmr@fmr=0.01", "fnmr@fmr=0.001"], scope: [fold, agregado], mode_agregado: independent}
+      colunas: [estimate_protected, estimate_unprotected, diff, ci_low, ci_high]
+      estimativa_protegido_eer: [0.028409600115093348, 0.026926525411938074, 0.027042462506294405, 0.029553202799245896, 0.0289675538427655]
+      diff_eer_por_fold:
+        - [0.009593142828661187, 0.0071713447697905235, 0.011611326611722567]
+        - [0.006915408124556197, 0.004885390825572313, 0.009299032383828022]
+        - [0.007420450277278286, 0.0047540617769701015, 0.010016859041783878]
+        - [0.008799936467587605, 0.00665358430094571, 0.011176393817606935]
+        - [0.007416548817639871, 0.0055637237422742035, 0.00944286163750418]
+      agregado_diff_eer: [0.008029097303144628, 0.007073901917937252, 0.009067791739419306]
+    reescore_orientacao_gravada: {igualdade: bit_a_bit, nan_mesmas_posicoes: true}
+    limiares_validacao:
+      fonte: "artifacts/full/e1/fold{fold}/protected_thresholds.json e model_meta.json"
+      compute_thresholds: "compute_thresholds(gen, imp, fmr_targets=[0.01, 0.001], nan_policy='reject') sobre protected_scores(..., 128, token_seed=20261215, scenarios=['stolen'])"
+      stolen_eer: [0.6640625, 0.65625, 0.6640625, 0.6640625, 0.671875]
+      stolen_fmr_0.01: [0.6875000596046448, 0.6796875596046448, 0.6875000596046448, 0.6953125596046448, 0.6875000596046448]
+      stolen_fmr_0.001: [0.7500000596046448, 0.7421875596046448, 0.7578125596046448, 0.7578125596046448, 0.7500000596046448]
+      unprotected_val_eer: [0.015149409312022237, 0.01590901898734177, 0.016589398734177214, 0.01849019880439316, 0.014505537974683545]
+      cosseno_fmr_0.001: [0.6537821292877197, 0.6444037556648254, 0.6623408794403076, 0.6715280413627625, 0.6595446467399597]
+      embeddings_sha256_igual: true
+    operacoes_e2:
+      fonte: "results/full/e2/dados/operacoes_fold{fold}.csv"
+      linhas_verify_genuine_por_fold: 205   # inclui 5 de aquecimento
+      limiar_unico_igual_a: stolen_fmr_0.001
+    item6_m1_v1: "sem proteção = escores de A bit a bit; protegido genuíno = gravado; protegido impostor = gravado quando índice(referência) < índice(amostra); nas duas ordens"
+    ciclo_de_vida:
+      soma_folds_0_a_4: true            # a linha 'todos' não entra na soma
+      aceito_antes_da_revogacao: [817, 1000]
+      novo_template_aceito: [824, 1000]
+    pares_identicos: "ausentes da mesma classe == n_genuine_identical_excluded; todo par entre indivíduos existe"
+    escore_trocado_nan_mesmas_posicoes: true
+    grade_a_k1_igual_k2: bit_a_bit
+    mapeamento_pares_gravados: ["grade k=1, n=1, ordem por índice", "referência fixa (item 3)"]
+    fte_b_k1_indice: "= classes do teste com quadro 00 em failures.csv"
+    fta_tentativa_b: "= n_images_without_template / 4000"
+    formula_matricial_replica0: "= biometric.fnmr_at_threshold / fmr_at_threshold com pesos (fold 0, todas as configurações do item 6)"
+
+# ---------------------------------------------------------------------------
+# C07 — E1: o que o embedding codifica — sondas de validade de construto sem inferência
+# Especificação: docs/registros/plano_analises_complementares_20261119/C07_e1_construto.md
+# ---------------------------------------------------------------------------
+e1_construto:
+  bloco: 7
+  item_do_plano: M07
+  folds_oficiais: [0, 1, 2, 3, 4]
+  agregado_exige_todos_os_folds: true
+  conjuntos:
+    teste: "thousand_test_fold{k}"
+    validacao: "thousand_val_fold{k}"
+  sistemas:
+    cnn:
+      fonte: embeddings
+      variante: null
+      exploratorio: false
+      politica_nan: reject
+    resnet50:
+      fonte: embeddings
+      variante: resnet50
+      exploratorio: true
+      politica_nan: reject
+    openiris:
+      fonte: codigos
+      variante: null
+      exploratorio: false
+      politica_nan: omit
+  regra_de_decisao: "aceita se escore >= limiar"
+  escores:
+    cosseno: "irisauth.models.scoring.cosine_pair_scores(E32, image_ids_emb, pairset)  # chunk padrao"
+    olhos_opostos_pairset: "irisauth.data.layout.PairSet em memoria (name olhos_opostos_fold{k}; label 1 so para a AUC; nunca gravado)"
+    hamming: "irisauth.baseline.hamming.score_pairs(codes.iris_codes, codes.mask_codes, codes.ok, codes.code_shape, rows[idx_a], rows[idx_b], params=MatcherParams.from_mapping(irisauth.baseline.codes.matcher_settings(cfg)), chunk=4096, threads=4, block=128)"
+    alinhamento_codigos: "rows = pairset.align(codes.image_ids)"
+  limiares:
+    validacao_gravados:
+      arquivo_cnn: "artifacts/full/e1/fold{k}/model_meta.json"
+      arquivo_resnet50: "artifacts/full/e1_variantes/resnet50/fold{k}/model_meta.json"
+      campos: ["thresholds.eer", "thresholds.fmr_0.01", "thresholds.fmr_0.001"]
+      taxas_na_validacao: "threshold_details.<nome>.fmr e .fnmr (sem recalculo)"
+    validacao_openiris:
+      politica_nan: omit
+      regra_eer: "irisauth.metrics.biometric.eer_with_threshold(gen_v, imp_v, nan_policy='omit')[1]"
+      regra_fmr: "irisauth.models.scoring.impostor_threshold_at_fmr(imp_v_finitos, alvo)"
+      alvos_fmr: [0.01, 0.001]
+      denominador: "so pares com escore (o treino mantem NaN no denominador; protocolo, secao 8.1)"
+      taxas_na_validacao: "irisauth.metrics.biometric.rates_at_threshold(gen_v, imp_v, t, 'omit')"
+      nao_decide: [D1, D2]
+    recalibrados_no_teste:
+      regra_eer: "irisauth.metrics.biometric.eer_with_threshold(gen_t, imp_t_todos, nan_policy)[1]"
+      regra_fmr: "irisauth.metrics.biometric.threshold_at_fmr(gen_t, imp_t_todos, alvo, nan_policy)['threshold']"
+      impostores: todos
+      inclui_eer: true
+      alvos_fmr: [0.01, 0.001, 0.0001]
+      usados_em: [olhos_opostos, impostores_por_lado, concentracao_fa]
+      intervalo: nenhum
+      frase_de_leitura: false
+  olhos_opostos:
+    excluir_conteudo_identico: true
+    pares_por_individuo_completo: 100
+    openiris_sonda: L
+    openiris_galeria: R
+    base_de_comparacao: impostores_lados_opostos
+    populacoes:
+      todos: [cnn, resnet50, openiris]
+      comuns_com_openiris: [cnn, resnet50]
+    populacao_comuns_so_em_tabela: true
+    contagens_de_suporte: [n_lr_aceitos, n_individuos_com_lr_aceito, n_fa_imp_opostos, n_pares_individuos_com_fa_opostos]
+  impostores_por_lado:
+    impostores_por_lado_por_fold_sem_nan: 3980000
+    grandezas_com_ic: [media_mesmo, media_oposto, fmr_mesmo, fmr_oposto, fmr_todos, diferenca_fmr, razao_fmr, fracao_fa_mesmo_lado, proporcao_mesmo_lado]
+    grandeza_da_leitura: diferenca_fmr
+  quadros:
+    proximos: [0, 1]
+    distantes: [5, 6, 7, 8, 9]
+    media_do_grupo: "agrupada sobre os pares do grupo, com os pesos da definicao 8"
+    pares_por_individuo_completo:
+      proximos: 28
+      distantes: 30
+    ic_do_contraste_relativo_exige_ic_da_diferenca_de_medias_acima_de_zero: true
+    particao_fixada_depois_da_previa_da_cnn: true
+  concentracao:
+    top_n: 10
+    cobertura: 0.5
+    pares_de_individuos_por_fold: 19900
+    registrar_pares_comparaveis_openiris: true
+  dimensionalidade:
+    sistemas: [cnn, resnet50]
+    selecao: "linhas de Execucao.embeddings alinhadas a image_ids dos pares de teste (PairSet.align), nessa ordem"
+    n_imagens: 4000
+    ddof: 1
+    renormalizar: false
+    autovalores: "numpy.linalg.eigvalsh, ordem decrescente; negativos a zero depois de gravar o menor"
+    fracoes_de_variancia: [0.90, 0.99]
+    referencia_isotropica: 128
+  associacao_genuinos:
+    populacao: "genuinos de teste com escore finito do openiris"
+    qualidade_codes_npz: [pupil_iris_ratio, sharpness, occlusion90]
+    pares_de_escores: [[cnn, openiris], [resnet50, openiris]]
+    covariaveis_por_sistema: [distancia_quadro, dif_pupil_iris_ratio, dif_sharpness, dif_occlusion90]
+    correlacoes_por_fold: 14
+    ranking: "scipy.stats.rankdata(method='average')"
+    limites_magnitude_abs_rho: [0.10, 0.30, 0.50]
+    intervalos_magnitude: "[0, 0.10) praticamente nula; [0.10, 0.30) fraca; [0.30, 0.50) moderada; [0.50, 1] forte"
+    valor_do_rotulo: "estimativa pontual de |rho| sem arredondar"
+    rotulos_magnitude: ["praticamente nula", "fraca", "moderada", "forte"]
+  bootstrap:
+    n_boot: 1000
+    ci_level: 0.95
+    metodo_ic: percentil
+    semente: 20261215
+    sementes_por_fold: "irisauth.metrics.bootstrap.fold_bootstrap_seeds(20261215, 5)[k]"
+    multiplicidades: "irisauth.metrics.bootstrap.draw_multiplicities(200, 1000, semente_do_fold)"
+    seed_registrada_junto_com_multiplicities: true
+    meta_dos_resultados_proprios: "{seed: semente_do_fold, n_subjects: 200}"
+    agregado: independent
+    replicas_indefinidas: "sem IC se alguma das 1.000 replicas for indefinida; grava n_replicas_validas"
+    sem_ic: [recalibrados_no_teste, concentracao_fa, dimensionalidade, contagens]
+    limiar_fixo_nas_replicas: true
+    individuos_de_validacao_reamostrados: false
+    n_individuos_por_fold: 200   # acréscimo de 20/11/2026: "200, em ordem crescente" (definição 1) e draw_multiplicities(200, ...)
+  sementes_novas: []
+  semente_reservada: "SeedSequence([20261215, 7, i]) (sem uso)"
+  hamming:
+    threads: 4
+    chunk: 4096
+    block: 128
+  regressao:
+    passo_impostores_openiris: 1000
+    impostores_controle_openiris_por_fold: 7960
+    pares_controle_openiris_total: 129752   # acréscimo de 20/11/2026: "O subconjunto tem 129.752 pares nos cinco folds" (controle 3)
+    tolerancia_escores: 0.0
+    tolerancia_taxas: 1.0e-12
+    tolerancia_momentos: 1.0e-9
+    tolerancia_pesos: 1.0e-12
+    replicas_conferidas_pesos: [0, 1, 2]
+    momentos_conferidos: [genuine_n, impostor_n, genuine_mean, genuine_std, impostor_mean, impostor_std, dprime]
+    replicas_e1:
+      arquivo: "results/full/e1/csv/bootstrap_replicas_diferenca_eer.csv"
+      coluna: "fold{k}_independent"
+      replicas: [0, 1, 2, 3, 4]
+      chamada: "paired_bootstrap(score_cnn, score_openiris, label, subj_a, subj_b, metrics=('eer',), multiplicities=M_k[:5], seed=s_k, nan_policy='reject', n_subjects=200).diff['eer'].samples"
+      tolerancia: 1.0e-12
+    contagens_teste_genuinos: [17997, 17990, 17990, 17987, 17988]
+    contagens_teste_impostores: 7960000
+    contagens_validacao_genuinos: [7195, 7198, 7197, 7193, 7198]
+    contagens_validacao_impostores: 1264000
+    imagens_por_olho_por_individuo: 10
+    impostores_por_lado_cnn: 3980000
+    integridade:
+      embeddings_e_modelo: "meta.model_sha256 (embeddings) == model_meta.model_sha256 == meta.model_sha256 (escores)"
+      escores_a: "meta.embeddings_sha256 == SHA-256 do arquivo de embeddings"
+      escores_b: "meta.codes_sha256 == SHA-256 de codes.npz; meta.matcher == MatcherParams.from_mapping(matcher_settings(cfg)).to_dict(); probe == idx_a; gallery == idx_b"
+      pares: "meta.pairs_sha256 dos tres arquivos de escores == SHA-256 de data/pairs/thousand_test_fold{k}.npz"
+      validacao: "model_meta.data.val_pairs_content_sha256 == layout.pairset_content_sha256(thousand_val_fold{k})"
+      politica_model_meta: reject
+    fontes:
+      metricas: "results/full/e1/csv/metricas_por_fold.csv"
+      variantes: "results/full/e1/csv/exploratorio_variantes_metricas.csv"
+      momentos: "results/full/e1/e1_summary.json:per_fold.<k>.thousand.score_distribution"
+      replicas: "results/full/e1/csv/bootstrap_replicas_diferenca_eer.csv"
+    conferencia_cruzada_e1_alcance:
+      quando: "se a saida oficial de e1_alcance existir no momento da execucao"
+      grandezas: [limiares_validacao_openiris_omit, fmr_teste_nos_limiares_de_validacao, suporte_nos_alvos_recalibrados]
+      tolerancias: {limiares: 0.0, taxas: 1.0e-12, contagens: 0}
+      arquivos: "a fixar pelo orquestrador"
+  leitura:
+    nivel_das_frases: media_dos_folds
+    limiares_com_frase: [validacao_gravado, validacao_calculado]
+    ordem_dos_limiares: [eer, fmr_0.01, fmr_0.001]
+    intervalos_que_decidem_frases: 32
+    comparacao_entre_sistemas: false
+    palavras_proibidas: ["significativo", "prova", "demonstra", "comprova", "evidencia", "confirma", "refuta", "o sistema usa a região periocular", "o sistema não usa a íris", "o sistema usa a íris", "reconhece a textura da íris"]
+    qualificadores_proibidos: ["muito", "pouco", "apenas", "quase", "só", "pequeno", "grande", "modesto", "leve", "considerável", "maior que em A", "menor que em A", "maior que em B", "menor que em B"]
+    prefixo_resnet50: "Exploratório:"
+  arredondamento_relatorio:
+    taxas_pct_decimais: 2
+    taxas_pct_decimais_abaixo_de_0_1pct: 3
+    casas_decididas_pela_estimativa_pontual: true
+    diferencas_pp_decimais: 2
+    medias_dp_dprime_auc_rho_decimais: 3
+    razao_participacao_decimais: 1
+    razoes_decimais: 1
+    inteiros: [k90, k99, contagens]
+  figuras:
+    bins: 100
+    faixa_cosseno: [-1.0, 1.0]
+    faixa_openiris: [0.0, 1.0]
+    grupos: [olhos_opostos, impostores_lados_opostos, impostores_mesmo_lado, genuinos]
+    folds_juntos_so_para_exibicao: true
+  saidas:
+    olhos_opostos: olhos_opostos.csv
+    impostores_por_lado: impostores_por_lado.csv
+    concentracao_fa: concentracao_fa.csv
+    olhos_opostos_por_quadro: olhos_opostos_por_quadro.csv
+    embedding_dim: embedding_dim.csv
+    embedding_espectro: embedding_espectro.csv
+    associacao_genuinos: associacao_genuinos.csv
+    genuinos_por_quadro: genuinos_por_quadro.csv
+    limiares_usados: limiares_usados.csv
+    resumo: resumo.json
+    relatorio: relatorio.md
+    figura_olhos_opostos: fig_olhos_opostos.png
+    figura_espectro: fig_espectro.png
+  artefatos:
+    olhos_opostos: "olhos_opostos_fold{k}.npz"
+    escores_validacao_openiris: "scores_openiris_thousand_val_fold{k}.npz"
+    registro: "caminho e SHA-256 em resumo.json"
+  ambiente:
+    nice: 10
+    omp_num_threads: 4
+    veclib_maximum_threads: 4
+    processos: 1
+
+# ---------------------------------------------------------------------------
+# C08 — E1 e E2: robustez das decisões às escolhas em aberto, precisão, erro de Monte Carlo e ponto de operação do E2
+# Especificação: docs/registros/plano_analises_complementares_20261119/C08_decisao_robustez.md
+# ---------------------------------------------------------------------------
+decisao_robustez:
+  bloco: 8                         # SeedSequence([20261215, 8, ...]) fica reservada; nenhuma semente nova é usada neste bloco
+  id: C08
+  item_plano: M08
+  registrado:                      # conferido contra cfg.e1 e cfg.e2 (configs/base.yaml) no controle 1, antes de qualquer cálculo
+    e1_delta_pp: 1.0               # e1.delta_eer_pp
+    e2_delta2_pp: 1.0              # e2.delta2_eer_pp
+    nivel_ic: 0.95                 # e1.ci_level = e2.ci_level
+    n_boot: 1000                   # e1.n_boot = e2.n_boot
+    semente_bootstrap: 20261215    # e1.bootstrap_seed = e2.bootstrap_seed
+    sementes_folds: [3224495823, 1751579679, 959147293, 1458860981, 71024565]   # fold_bootstrap_seeds(20261215, 5)
+    semente_joint_e2: 20261215     # usada direto em draw_multiplicities(1000, n_boot, ...), como em e2_performance._joint
+    semente_joint_e1_thousand: 2478414784   # repetition_seeds(20261215, 8)[5]; só conferida; réplicas lidas do CSV
+    fmr_alvos: [0.01, 0.001]       # e1.fmr_targets = e2.fmr_targets
+    n_folds: 5
+    n_individuos_por_fold: 200
+    n_individuos_uniao: 1000
+    e1_politica: reject            # e1.nan_policy
+    e1_agregado: independent       # e1.aggregate_mode
+    e2_politica: reject            # e2.nan_policy
+    e2_agregados: [independent, joint]   # e2.aggregate_modes
+    e2_n_bits: 128                 # e2.biohash_bits
+    e2_token_seed: "20261215"      # e2.protection.token_seed (texto no meta dos escores)
+    e2_cenario_hipotese: biohash_stolen
+    e2_mvp_operating_point: fmr_0.001
+    e2_mvp_threshold_scenario: stolen
+  rotulos:
+    funcao: irisauth.experiments.e1_analysis.verdict_label   # precedência: inconclusivo > não inferior > A inferior a B por mais que δ > não demonstrada
+    superior_como_coluna: true     # 'superior' nunca é rótulo
+    sufixo_pares_em_comum: "(nos pares comparáveis por B)"   # _scoped_verdict
+    legenda_e2: "A = protegido, B = não protegido, δ = δ₂"
+  grade_margem:                    # delta = i/100 p.p., i = inicio..fim; em fração, i/10000 (i = 100 coincide com 1.0/100)
+    inicio_centesimos_pp: 1
+    fim_centesimos_pp: 200
+    passo_centesimos_pp: 1
+    metrica: eer_interpolada
+  niveis_ic: [0.95, 0.90]
+  bonferroni:
+    n_testes: 5
+    nivel_ic: 0.99                 # limite superior = quantil 0,995 = 1 - 0,025/5
+  replicas:
+    registradas: 1000
+    sensibilidade: 10000           # mesmas sementes por fold; as 1.000 primeiras coincidem com as registradas
+    agregados_com_10000: [independent]
+    cenario_10000: biohash_stolen
+  linhas_por_bloco: 250            # réplicas por bloco nos produtos de matrizes dos histogramas
+  escore_protegido:
+    n_bits: 128
+    n_niveis: 129                  # j = 128 * escore, j = 0..128
+    fator_nivel: 128
+  monte_carlo:
+    cobertura: 0.95                # intervalo por estatísticas de ordem (binomial exata)
+    quantis_e1: [0.025, 0.975, 0.05, 0.95]
+    quantis_e2: [0.025, 0.975, 0.05, 0.95, 0.995]
+    estatistica_erro_monte_carlo_csv: diferenca_eer_interpolada
+  heterogeneidade:
+    graus_de_liberdade: 4
+    relatar_p_referencia: true
+    limiar_p: null                 # nenhum limiar de p é usado
+  poder:
+    efeito_inicio_pp: 0.50
+    efeito_fim_pp: 1.00
+    efeito_passo_pp: 0.05          # 11 valores; contém 0,80, que não é destacado
+    poder_alvo: 0.80
+    alfa_unilateral: 0.025
+  convencoes_eer: [interpolada, eer_low, eer_high, ponto_medio]
+  convencao_ic_e2_aplicada_a: protegido   # o não protegido fica na EER interpolada nas réplicas
+  e2_sistemas: [unprotected, biohash_stolen, biohash_secret]
+  ponto_de_operacao:
+    interpolacao: linear_fmr_fnmr  # entre o ponto conservador e o ponto de limiar imediatamente inferior
+    tolerancia_relativa_alvo: 1.0e-12   # FMR_REL_TOL de irisauth.metrics.biometric
+    replicas_nao_protegido: conservador
+    diferenca_fmr_igual: "fnmr_igual(protegido) - fnmr_conservadora(nao_protegido)"   # estimanda única, com IC
+    diferenca_pontual_extra: "fnmr_igual(protegido) - fnmr_igual(nao_protegido)"     # só pontual, sem IC
+    colunas_agregadas: [fmr_realizada, fnmr_conservadora, fnmr_fmr_igual, desconto_discretizacao]
+  razao:
+    fold: "a/b"
+    agregado: "media(a dos folds)/media(b dos folds)"
+    replica_b_zero: nan
+  transferencia:
+    alvos: [fmr_0.01, fmr_0.001]
+    regra: "aceita se escore >= limiar; comparação em float64, limiar como lido do JSON"
+    limiares:
+      unprotected: {arquivo: "artifacts/full/e1/fold{k}/model_meta.json", chave: thresholds}
+      biohash_stolen: {arquivo: "artifacts/full/e1/fold{k}/protected_thresholds.json", chave: "by_bits/128/scenarios/stolen/thresholds"}
+      biohash_secret: {arquivo: "artifacts/full/e1/fold{k}/protected_thresholds.json", chave: "by_bits/128/scenarios/stolen/thresholds", rotulo: "limiar do MVP com token secreto"}
+    controle_cosseno: {arquivo: "artifacts/full/e1/fold{k}/protected_thresholds.json", chave: cosine_thresholds}
+  entrada_nao_protegido:
+    arquivo: "artifacts/full/e1/fold{k}/scores_cnn_thousand_test_fold{k}.npz"
+    controle_bit_a_bit: "irisauth.models.scoring.cosine_pair_scores(embeddings_thousand.npz do fold, image_ids, pares) == score"
+    embeddings: "artifacts/full/e1/fold{k}/embeddings_thousand.npz"
+    se_controle_falhar: parar      # não há caminho alternativo
+  bca:
+    executar: true
+    niveis_ic: [0.95, 0.90]
+    replicas_e1: [1000]
+    replicas_e2: [1000, 10000]     # o jackknife é o mesmo; só muda o vetor de réplicas
+    escopos:
+      - e1_reject_folds
+      - e1_reject_agregado_independent
+      - e1_pares_em_comum_folds
+      - e1_pares_em_comum_agregado_independent
+      - e2_stolen_folds
+      - e2_stolen_agregado_independent
+    sem_bca_se: [p0_igual_0_ou_1, jackknife_nao_finito]
+    marcar_no_extremo_se_alfa_fora_de: "[1/n, 1-1/n]"
+  nao_executado_nesta_rodada:
+    - simulacao_cobertura_erro_tipo_i
+    - e2_interval_lamp
+  tolerancias:
+    fracao_texto: 1.0e-12          # números lidos de CSV ou JSON, em fração (absoluto)
+    replicas: 1.0e-12              # réplica a réplica, em fração
+    contagens: 0
+    cosseno: bit_a_bit
+  arredondamento_relatorio:
+    diferencas_limites_margens_pp: 3
+    taxas_pct: 2
+    fmr_realizada_pct: 3
+    fracoes_replicas: 3
+    q_i2_poder: 2
+  execucao:
+    threads_blas: 2
+    folds_oficial: [0, 1, 2, 3, 4]
+    opcao_folds_so_com_rascunho: true
+    retomavel_por_fold: true
+    retomada_exige: [codigo_id, entradas_sha256, semente, n_boot, prefixo_1000_igual_registrado]
+    fases_controles:
+      A: [1, 2, 3, 6, 8, 10]       # antes de qualquer cálculo novo
+      B: [4, 7, 9]                 # por fold, antes de gravar o artefato do fold
+      C: [5, 11]                   # antes das réplicas dos pares em comum e do jackknife
+  saidas:
+    relatorio: relatorio.md
+    resumo: resumo.json
+    reproducao_hipotese_e2: reproducao_hipotese_e2.csv
+    margem_grade: margem_grade.csv
+    margem_minima: margem_minima.csv
+    convencoes_eer: convencoes_eer.csv
+    diagnostico_folds_e2: diagnostico_folds_e2.csv
+    heterogeneidade_e2: heterogeneidade_e2.json
+    poder_e2: poder_e2.csv
+    erro_monte_carlo: erro_monte_carlo.csv
+    limites_10000: limites_10000.csv
+    regras: regras.csv
+    robustez_escolhas: robustez_escolhas.csv
+    multiverso: multiverso.csv
+    replicas_pares_em_comum: replicas_pares_em_comum_diferenca_eer.csv
+    e2_ponto_de_operacao: e2_ponto_de_operacao.csv
+    e2_desfechos_lado_a_lado: e2_desfechos_lado_a_lado.csv
+    e2_transferencia_limiar: e2_transferencia_limiar.csv
+    precisao: precisao.csv
+    fluxo_unidades: fluxo_unidades.csv
+    hierarquia_analises: hierarquia_analises.csv
+    bca: bca.csv
+    figura_e1: fig_nao_inferioridade_dois_paineis.png
+    figura_e2: fig_e2_limites_por_fold.png
+  artefatos:
+    e2_replicas_1000: "e2_replicas_1000_fold{k}.npz"
+    e2_replicas_joint_1000: e2_replicas_joint_1000.npz      # dois cenários, por fold e agregado
+    e2_replicas_10000: "e2_replicas_10000_fold{k}.npz"
+    e1_pares_em_comum: e1_pares_em_comum_replicas.npz
+    jackknife: jackknife.npz
+    meta_obrigatorio: [codigo_id, entradas_sha256, semente, n_boot, fold]
+  valores_fixados_nos_controles:   # acrescentado em 20/11/2026: números que a especificação (Controles de regressão) fixa no texto
+    c2_aggregate_independent_ic_pp: [-12.92659903271762, -10.593960669979518]   # controle 2
+    c2_aggregate_joint_ic_pp: [-12.991373206607332, -10.67235369502617]         # controle 2
+    c3_lim_sup_eer_stolen_por_fold: [0.011611326611722567, 0.009299032383828022, 0.010016859041783878, 0.011176393817606935, 0.00944286163750418]   # controle 3
+    c3_desvio_padrao_eer_stolen_fold0: 0.0011631867782065223                     # controle 3
+    c3_agregado_independent_eer_stolen_ic: [0.007073901917937252, 0.009067791739419306]   # controle 3
+    c4e_fold0_n_genuine_n_impostor: [17997, 7960000]                             # controle 4e
+    c4g_fold0_stolen: {eer: 0.028409600115093348, eer_low: 0.0271893216080402, eer_high: 0.029449352669889427, "limiar_fmr_0.001": 0.7578125}   # controle 4g
+    c4i_joint_eer_stolen_ic: [0.007018237438239476, 0.00903552955877909]        # controle 4i
+    c5_fold2_diff_eer: {estimate: 0.01215986380854778, ci_low: 0.008336422893110549, ci_high: 0.015745062868309373, std_error: 0.0019289961958603072}   # controle 5
+    c5_agregado_common_pp: {diff_pp: 1.2480447788177078, ci_low_pp: 1.0430982884576703, ci_high_pp: 1.4650676034333359}   # controle 5
+    c5_fold0_usados: [15760, 6865582]                                            # controle 5 (n_genuine_used, n_impostor_used)
+    c8_limiares_cosseno_fold0: [0.5046045184135437, 0.6537821292877197]         # controle 8 (fmr_0.01, fmr_0.001)
+    c10_soma_genuinos_identicos_excluidos: 48                                     # controle 10
+    c10_imagens_por_fold: 4000                                                    # controle 10
+
+# ---------------------------------------------------------------------------
+# C14 — E1: comparação direta entre sensores, variância entre modelos, seleção e latência — tabelas descritivas do que já está gravado
+# Especificação: docs/registros/plano_analises_complementares_20261119/C14_e1_sensores_modelos.md
+# ---------------------------------------------------------------------------
+e1_sensores_modelos:
+  bloco: 14
+  rotulo: "COMPLEMENTAR, post hoc"
+  legenda_ic: "IC de 95% para a amostra de indivíduos de teste, condicional aos cinco modelos; não inclui a variação entre treinos."
+  folds: [0, 1, 2, 3, 4]
+  sistema_a: cnn
+  sistema_b: openiris
+  variante_exploratoria: resnet50
+  bases_fora_do_dominio: [interval, lamp]
+  conjuntos_de_pares:
+    interval: interval_all
+    lamp: lamp_all
+    thousand_teste: "thousand_test_fold{K}"
+    thousand_validacao: "thousand_val_fold{K}"
+  particoes: "data/splits/thousand_fold{K}.json"
+  metricas: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001"]
+  metrica_auc: auc
+  auc_nos_pares_em_comum: false
+  politica_principal: reject
+  delta_pp: 1.0                 # usado como 0.01 em fração; só em diferenças de EER
+  posicao_intervalo:
+    extremos: fechados
+    rotulos_eer: [inteiro_abaixo_de_0, contem_0, entre_0_e_delta, contem_delta, inteiro_acima_de_delta]
+    rotulos_outras: [inteiro_abaixo_de_0, contem_0, inteiro_acima_de_0]
+    degenerado: "l == u"
+  incerteza:
+    n_boot: 1000
+    ci_level: 0.95
+    metodo: percentil
+    semente_e1: 20261215
+    n_sementes_e1: 8            # repetition_seeds(20261215, 5 folds + 3 bases)
+    indice_semente_conjunta_base_zero: {thousand: 5, interval: 6, lamp: 7}
+    multiplicidades_conjuntas: "uniao = numpy.unique(subjects dos 5 folds); M = draw_multiplicities(len(uniao), 1000, semente); colunas = M[:, searchsorted(uniao, pairs.subjects)]"
+    sementes_publicadas:
+      folds: [3224495823, 1751579679, 959147293, 1458860981, 71024565]
+      thousand_conjunta: 2478414784
+      interval: 2140713566
+      lamp: 3693510407
+    ajuste_multiplicidade: nenhum   # intervalos e valores-p marginais e descritivos
+  entre_sensores:
+    leituras: [reject, omit_b, pares_em_comum]
+    sistemas: [cnn, openiris, resnet50]
+    estimador_ponto: "estimativa pontual de paired_bootstrap/bootstrap_metrics (PairScoreSet.point); AUC por biometric.auc"
+    b_calculado_uma_vez_por_base: true
+    limiares:
+      thousand_teste_eer: true          # biometric.eer_details(..., 'reject')['threshold']; convenção das métricas
+      thousand_teste_fmr_alvos: [0.01, 0.001]   # biometric.threshold_at_fmr; convenção das métricas
+      validacao_chaves_model_meta: ["eer", "fmr_0.01", "fmr_0.001"]
+      validacao_convencao: {eer: metricas_escore_observado, "fmr_0.01": treino_extremo_inferior, "fmr_0.001": treino_extremo_inferior}
+      validacao_sistemas: [cnn, resnet50]
+      recalibrado_fmr_alvos: [0.01, 0.001]
+      correspondencia_recalibrado: {eer: eer_do_sensor, fmr_alvo: "fnmr@fmr=alvo do sensor"}
+    faixas_razao_fmr: [0.5, 2.0, 10.0]   # rho < 0.5; 0.5 <= rho <= 2; 2 < rho <= 10; rho > 10
+    faixa_exige_cinco_folds_iguais: true
+    centragem:
+      modelos: [cnn, resnet50]
+      transformacoes: [bruto, centragem_metade, branqueamento_metade, centragem_treino_thousand]
+      n_sorteios: 20
+      direcoes: [0, 1]          # 0: estima em H1 e avalia em H2; 1: o contrário
+      indice_base: {interval: 0, lamp: 1}
+      semente_particao: [20261215, 14, 1]   # + [indice_base, sorteio]; comum.gerador(14, 1, indice_base, sorteio)
+      semente_bootstrap: [20261215, 14, 2]  # + [indice_base, direcao]; comum.semente(14, 2, indice_base, direcao)
+      sorteios_com_ic: [0]
+      metrica_leitura: eer
+      branqueamento_epsilon_relativo: 1.0e-3
+      autovalores: "clip em 0 antes do epsilon"
+      covariancia_ddof: 1
+      embedding_entrada: "float64 do gravado, sem renormalizar"
+      precisao_escores: "produto interno float64 arredondado para float32"
+      controle_identidade_tolerancia: 1.0e-5
+      controle_norma_tolerancia: 1.0e-12
+  variancia_modelos:
+    ddof: 1
+    dispersao_entre_modelos:
+      sistemas: [cnn, resnet50, openiris]
+      bases: [interval, lamp]
+    dispersao_thousand:
+      sistemas: [cnn, openiris, resnet50]
+    homogeneidade:
+      itens:
+        - {id: Q1, nome: a_cnn, arquivo: bootstrap.csv, analysis: independent, grupo: a, treinado: true}
+        - {id: Q2, nome: b_openiris, arquivo: bootstrap.csv, analysis: independent, grupo: b, treinado: false}
+        - {id: Q3, nome: a_menos_b_reject, arquivo: bootstrap.csv, analysis: independent, grupo: diff, treinado: true}
+        - {id: Q4, nome: a_menos_b_pares_em_comum, arquivo: bootstrap.csv, analysis: common, grupo: diff, treinado: true}
+        - {id: Q5, nome: resnet50, arquivo: exploratorio_variantes_bootstrap.csv, comparison: vs_cnn, grupo: a, treinado: true}
+        - {id: Q6, nome: resnet50_menos_cnn, arquivo: exploratorio_variantes_bootstrap.csv, comparison: vs_cnn, grupo: diff, treinado: true}
+      base: thousand
+      graus_de_liberdade: 4
+      estimador_tau2: dersimonian_laird
+      nivel_de_significancia: null
+      valor_p_no_texto: false
+      leitura_por: "Q <= gl (tau2 = 0) ou Q > gl, com a nota P(chi2_4 > 4) = chi2.sf(4, 4)"
+    fold_como_unidade:
+      metrica: eer
+      quantil_t: 0.975
+      graus_de_liberdade: 4
+      itens:
+        - {id: U1, base: thousand, arquivo: bootstrap.csv, analysis: independent, grupo: diff, rotulo: fold_como_unidade}
+        - {id: U2, base: thousand, arquivo: bootstrap.csv, analysis: common, grupo: diff, rotulo: fold_como_unidade}
+        - {id: U3, base: interval, arquivo: bootstrap.csv, analysis: joint, grupo: diff, rotulo: modelo_como_unidade}
+        - {id: U4, base: lamp, arquivo: bootstrap.csv, analysis: joint, grupo: diff, rotulo: modelo_como_unidade}
+        - {id: U5, base: thousand, arquivo: exploratorio_variantes_bootstrap.csv, comparison: vs_cnn, grupo: diff, rotulo: fold_como_unidade}
+        - {id: U6, base: interval, arquivo: exploratorio_variantes_bootstrap.csv, comparison: vs_cnn, grupo: diff, rotulo: modelo_como_unidade}
+        - {id: U7, base: lamp, arquivo: exploratorio_variantes_bootstrap.csv, comparison: vs_cnn, grupo: diff, rotulo: modelo_como_unidade}
+    regua:
+      metrica: eer
+      fator_diferenca_entre_dois_treinos: 1.4142135623730951   # sqrt(2)
+      itens:
+        - {id: R1, diferenca: "resnet50 − cnn", base: thousand, escopo: aggregate, escala: ep_u_U5, escala_extra: tau_Q6}
+        - {id: R2, diferenca: "sem_aumento − cnn", base: thousand, escopo: fold0_teste, arquivo: exploratorio_ablacoes.csv, escala: dp_folds_a_thousand, fator: sqrt2}
+        - {id: R3, diferenca: "margem_zero − cnn", base: thousand, escopo: fold0_teste, arquivo: exploratorio_ablacoes.csv, escala: dp_folds_a_thousand, fator: sqrt2}
+        - {id: R4, diferenca: "entrada_128 − cnn", base: thousand, escopo: fold0_teste, arquivo: exploratorio_ablacoes.csv, escala: dp_folds_a_thousand, fator: sqrt2}
+        - {id: R5, diferenca: "a − b pares em comum", base: thousand, escopo: aggregate, escala: ep_u_U2}
+        - {id: R6, diferenca: "sem_aumento − cnn", base: interval, escopo: fold0, arquivo: exploratorio_variantes_bootstrap.csv, escala: dp_modelos_a_interval, fator: sqrt2}
+        - {id: R7, diferenca: "margem_zero − cnn", base: interval, escopo: fold0, arquivo: exploratorio_variantes_bootstrap.csv, escala: dp_modelos_a_interval, fator: sqrt2}
+        - {id: R8, diferenca: "entrada_128 − cnn", base: interval, escopo: fold0, arquivo: exploratorio_variantes_bootstrap.csv, escala: dp_modelos_a_interval, fator: sqrt2}
+        - {id: R9, diferenca: "sem_aumento − cnn", base: lamp, escopo: fold0, arquivo: exploratorio_variantes_bootstrap.csv, escala: dp_modelos_a_lamp, fator: sqrt2}
+        - {id: R10, diferenca: "margem_zero − cnn", base: lamp, escopo: fold0, arquivo: exploratorio_variantes_bootstrap.csv, escala: dp_modelos_a_lamp, fator: sqrt2}
+        - {id: R11, diferenca: "entrada_128 − cnn", base: lamp, escopo: fold0, arquivo: exploratorio_variantes_bootstrap.csv, escala: dp_modelos_a_lamp, fator: sqrt2}
+        - {id: R12, diferenca: "resnet50 − cnn", base: interval, escopo: aggregate, escala: ep_u_U6}
+        - {id: R13, diferenca: "resnet50 − cnn", base: lamp, escopo: aggregate, escala: ep_u_U7}
+      marca: "menor que a escala se |delta| < escala"
+  selecao:
+    modelos: [cnn, resnet50]
+    semente_bootstrap_validacao: "fold_bootstrap_seeds(20261215, 5)[K]"
+    metricas_validacao: ["eer", "fnmr@fmr=0.01", "fnmr@fmr=0.001"]
+    n_individuos_validacao: 80
+    conferir_sha_pares_validacao: "model_meta.data.val_pairset_sha256"
+    ruido_de_epoca:
+      modelos: [cnn, resnet50]
+      n_epocas: 10
+      taxa: "train.learning_rate de model_meta.json (igualdade exata; cnn 0.001, resnet50 0.0001)"
+  diagnostico_treino:
+    modelos: [cnn, resnet50]
+    populacoes_margem: [treino, validacao]
+    margem_rad: "train.margin de model_meta.json"
+    desigualdade_margem: estrita
+    quantil_theta: 0.9
+  latencia:
+    sistemas_a: [cnn_cpu, cnn_auto]
+    sistema_b: openiris
+    principal: [cnn_cpu, openiris]
+    subconjuntos: [todas, completas_em_B]
+    mediana: "numpy.percentile(v, 50), interpolação linear"
+    quantil_t: 0.975
+    graus_de_liberdade: 4
+    percentis_por_etapa: [50, 95]
+    caminhos_b: [completo, sonda_sem_template, cadastro_sem_template]
+    quartos_de_ordem: [[0, 49], [150, 199]]
+    limiar_leitura_dependencia_serial: 0.3     # aplicado a max|r1| e a max|rho| separadamente, por sistema
+    tolerancia_r_maximo: 1.0e-12
+    r_maximo: "wilcoxon_paired(-numpy.abs(d), numpy.zeros_like(d))['effect_size_r']"
+    datas_em: UTC
+    controles_publicados:
+      razao_medianas_agrupada: 110.0
+      mediana_razoes_por_par: 114.9
+      razao_por_fold_min: 99.9
+      razao_por_fold_max: 159.2
+      a_mais_rapido: [1000, 1000]
+      completas_em_b_por_fold: [179, 171, 169, 176, 177]
+      casas_decimais: 1
+      fonte: "docs/registros/parecer_conferencia_final_20261118.md:101-102; docs/protocolo.md:1731"
+  textos:
+    termos_proibidos: ["não inferior", "inferior por mais que δ", "não demonstrada", "inconclusivo", "superior", "superioridade", "ganho", "significativo", "corrige a degradação", "sub-ajuste", "ArcFace nominal", "piso"]
+    textos_fixos: [limitacao_bio4, segmentacao_openiris, destas_implementacoes_nesta_maquina, escopo_bases_sessao_unica, nao_substitui_regra_9_3]
+  controles:
+    tolerancia_padrao: 0.0
+    tolerancia_teto_auc: 1.0e-12
+  execucao:
+    nice: 10
+    threads_blas: 4
+    caffeinate: true
+    concorrencia: "nenhum outro bloco ao mesmo tempo"
+  saidas:
+    entre_sensores: [cabeca_a_cabeca.csv, cabeca_a_cabeca_por_fold.csv, teto_auc_b.csv, limiares_transferidos.csv, centragem_por_sorteio.csv, centragem_resumo.csv, centragem_ic_sorteio0.csv]
+    variancia_modelos: [dispersao_entre_modelos.csv, dispersao_thousand.csv, homogeneidade_thousand.csv, fold_como_unidade.csv, regua_diferencas.csv]
+    selecao: [validacao_ic.csv, validacao_x_teste.csv, ruido_de_epoca.csv]
+    diagnostico_treino: [treino_por_fold.csv, margem_inferencia.csv]
+    latencia: [razao_por_fold.csv, media_geometrica.csv, ordem_e_autocorrelacao.csv, por_etapa.csv, threads_e_condicao.csv, wilcoxon_nota.csv]
+    figuras: [fig_cabeca_a_cabeca.png, fig_latencia_por_ordem.png]
+    raiz: [resumo.json, relatorio.md, PROCEDENCIA.json]
+
+# ---------------------------------------------------------------------------
+# C16 — E1: oclusão por região, robustez a perturbações e geometria casada entre sensores, só com inferência dos modelos gravados
+# Especificação: docs/registros/plano_analises_complementares_20261119/C16_e1_oclusao.md
+# ---------------------------------------------------------------------------
+e1_oclusao:
+  bloco: 16
+  rotulo: "COMPLEMENTAR, post hoc"
+  semente_base: 20261215
+  sementes:
+    gerador: "numpy.random.SeedSequence([20261215, 16, *indices])"
+    amostra50: [0, "<fold>"]
+    auditoria_visual: [1]
+    bootstrap_amostra50: [2, "<fold>"]
+    reservados_sem_uso: [3, 4]
+    ruido: [5, "<linha_cache>"]
+    permutacao_nula_localizador: [6]
+  execucao:
+    dispositivo: cpu
+    variaveis_antes_do_tensorflow:
+      TF_NUM_INTRAOP_THREADS: "4"
+      TF_NUM_INTEROP_THREADS: "1"
+      OMP_NUM_THREADS: "4"
+    tf_threads_intra: 4
+    tf_threads_inter: 1
+    lote_inferencia: 64
+    partes: [reproducao, localizador, oclusao, robustez, geometria, ultima_epoca, consolidar]
+    ordem:
+      - [reproducao, localizador]
+      - [oclusao, robustez, geometria, ultima_epoca]
+      - [consolidar]
+    um_fold_por_processo: true
+    exige_reproducao_aprovada: true
+    grade_fixa_independente_da_vazao: true
+    robustez_cnn_divide_por_familia_abaixo_de_img_s: 130
+    procedencia_parcial: "artifacts/full/complementar/e1_oclusao/parciais/<parte>/<modelo>/fold<K>/PROCEDENCIA.json"
+    argumentos: [--config, --rascunho, --folds, --parte, --modelo]
+  modelos:
+    cnn:
+      dir: artifacts/full/e1
+      folds: [0, 1, 2, 3, 4]
+      camadas_bn: [BN1, BN2, BN3, BN4, BN5, BN6, BN7, EmbeddingBN]
+    resnet50:
+      dir: artifacts/full/e1_variantes/resnet50
+      folds: [0, 1]
+  cache:
+    opencv_versao: "5.0.0"
+    leitura: "numpy.load(mmap_mode='r'); sem load_cache"
+    thousand:
+      npy: artifacts/full/cache/thousand_150x150_pad255.npy
+      json: artifacts/full/cache/thousand_150x150_pad255.json
+      sha256: cde3e4caa8d99386988f121e7bea19731e349c7565541121681a5ca5ef97eb0b
+      forma: [20000, 150, 150]
+      dimensao_original: [640, 480]
+      caixa_conteudo_x0_y0_x1_y1: [0, 19, 150, 131]
+    interval:
+      npy: artifacts/full/cache/interval_150x150_pad255.npy
+      json: artifacts/full/cache/interval_150x150_pad255.json
+      sha256: e90fcb48caf01cbfd10375533a6b393b59c2d73036dd21f9f8e3d8ef6e2cde3a
+      forma: [2639, 150, 150]
+      dimensao_original: [320, 280]
+      caixa_conteudo_x0_y0_x1_y1: [0, 9, 150, 140]
+  pares:
+    thousand: "thousand_test_fold{K}"
+    thousand_validacao: "thousand_val_fold{K}"
+    interval: interval_all
+  metricas:
+    nan_policy: reject
+    regra_decisao: "aceita se escore >= limiar; escore float32 promovido a float64"
+    proprias: [eer, "fnmr@fmr=0.01", "fnmr@fmr=0.001"]
+    secundaria_oclusao: eer_mesmo_lado
+    limiares_validacao: [eer, "fmr_0.01", "fmr_0.001"]
+    medias: [cos_genuino, cos_impostor_mesmo_lado, cos_impostor_lado_oposto, deslocamento_embedding]
+    norma_embedding_tol: 0.001
+  imagem:
+    arredondamento: "numpy.rint; corte em [0, 255]; uint8"
+    gaussiano:
+      funcao: cv2.GaussianBlur
+      entrada: float32
+      ksize: "2*round(4*sigma)+1"
+      sigma_y: igual_a_sigma_x
+      borda: BORDER_REFLECT_101
+      aplicado_a: recorte_de_conteudo
+    ksize_px:
+      "0.5": 5
+      "1.0": 9
+      "2.0": 17
+      "3.0": 25
+      "4.0": 33
+    interpolacao_pontual: "scipy.ndimage.map_coordinates, order=1"
+  amostra:
+    n_individuos: 50
+    semente_indices: [0, "<fold>"]
+    ordem_dos_individuos: crescente_na_ordem_de_subjects
+    impostores_esperados: 490000
+  bootstrap:
+    n_boot: 1000
+    nivel: 0.95
+    metodo: percentil
+    bloco_teste:
+      funcao: fold_bootstrap_seeds
+      semente: 20261215
+      n_folds: 5
+      n_individuos: 200
+      colunas: "subjects de thousand_test_fold{K}"
+    amostra50:
+      semente_indices: [2, "<fold>"]
+      n_individuos: 50
+      colunas: ordem_do_item_9
+    interval:
+      funcao: repetition_seeds
+      semente: 20261215
+      n: 8
+      indice: 6
+      n_individuos: 249
+      colunas: "subjects de interval_all"
+    agregado:
+      thousand_e_amostra50: independent
+      interval: joint
+    contas_em_limiar_fixo_e_medias: agregacao_por_individuo_e_par_de_individuos
+    sem_ic_na_amostra50: ["fnmr@fmr=0.001", "fmr@limiar=fmr_0.001", "fnmr@limiar=fmr_0.001"]
+    sem_ic: [localizador, mapa_pupila, fracao_recuperada, norma_embedding_medio]
+  reproducao:
+    cos_min_por_imagem: 0.9999
+    tol_eer_cpu: 0.0005
+    tol_publicado: 1.0e-12
+    tol_escores_gravados: 1.0e-6
+    tol_determinismo_entre_processos: 1.0e-6
+    n_imagens_determinismo: 64
+    tol_escore_cruzado: 0.0
+    tol_arquitetura_remontada: 1.0e-6
+    n_imagens_arquitetura: 64
+    tol_val_eer_cpu: 0.0005
+    tol_clone_adabn: 1.0e-6
+    esperado:
+      sementes_folds: [3224495823, 1751579679, 959147293, 1458860981, 71024565]
+      semente_interval: 2140713566
+      eer_cnn_thousand: [0.01881645728643216, 0.020011117287381877, 0.01962201222901612, 0.02075326633165829, 0.02155100502512563]
+      fnmr_fmr_0_01_cnn_thousand: [0.030171695282547092, 0.032518065591995556, 0.030628126737076152, 0.037304720075610164, 0.03602401601067378]
+      eer_cnn_interval: [0.1574115539632781, 0.1671625, 0.1728616211374832, 0.184804, 0.16468875951634573]
+      eer_resnet50_thousand: [0.019947769072623214, 0.013507504168982769]
+      ic_eer_cnn_thousand:
+        - [0.014723682289635163, 0.023947205041244278]
+        - [0.014784242645349428, 0.02545220663105683]
+        - [0.01584727798386977, 0.02364444903024091]
+        - [0.01612365172912265, 0.025073522965795916]
+        - [0.016527408824983502, 0.026182667185502252]
+      agregado_eer_cnn_thousand: [0.020150771631922814, 0.018071633768065032, 0.022198113162402958]
+      ic_eer_cnn_interval:
+        - [0.14227443085182157, 0.17249616509878696]
+        - [0.1521999166242778, 0.1816192388238204]
+        - [0.15658229426775364, 0.188851796151153]
+        - [0.16742016259611867, 0.20171817824686122]
+        - [0.15094770348577685, 0.17842038276303498]
+      epoca_ultima: [82, 108, 68, 85, 89]
+      epoca_escolhida: [72, 98, 58, 75, 79]
+      num_classes: 1440
+  localizador:
+    pupila:
+      mediana_px: 5
+      percentil_limiar: 3.0
+      abertura_elipse_px: 3
+      preencher_buracos: true
+      conectividade: 8
+      raio_equivalente_px: [3.0, 15.0]
+      razao_lados_caixa_min: 0.6
+      extensao_min: 0.55
+      descartar_tocando_borda: true
+      desempate: menor_rotulo
+    iris:
+      sigma_suavizacao_px: 1.0
+      ksize_suavizacao_px: 9
+      setores_graus: [[-44, 44], [136, 224]]
+      passo_angulo_graus: 2
+      n_angulos: 90
+      passo_raio_px: 0.5
+      raio_min_fator_pupila: 1.6
+      raio_min_soma_pupila_px: 3.0
+      raio_max_fator_pupila: 4.0
+      raio_max_teto_px: 40.0
+      angulos_validos_min: 45
+      contraste_min_por_px: 2.0
+      n_raios_validos_min: 5
+      desempate: menor_raio
+    controle_disco:
+      posicoes:
+        esquerda: "(cx - (2R + 2), cy)"
+        direita: "(cx + (2R + 2), cy)"
+      raio: R
+      fracao_area_reduzida: 0.9
+      fracao_area_min_inclusao: 0.5
+    validacao:
+      tol_razao_openiris: 0.05
+      nula: permutacao_de_rho_b
+      nula_semente_indices: [6]
+      correlacao: spearman
+      auditoria_visual_n: 200
+      auditoria_semente_indices: [1]
+      auditoria_pasta: artifacts/full/complementar/e1_oclusao/validacao_localizador
+    leitura:
+      faixas_falha: [0.10, 0.25]
+      faixas_concordancia: [0.50, 0.80]
+      margens_sobre_nula: [0.10, 0.20]
+  oclusao:
+    lados: ambos
+    preenchimento:
+      cinza: media_do_conteudo_da_imagem
+      desfoque_sigma_px: 4.0
+      desfoque_ksize_px: 33
+      desfoque_borda: BORDER_REFLECT_101
+    grade:
+      n: 5
+      janela_px: 30
+      preenchimentos: [cinza, desfoque]
+    quadrado_central:
+      lado_px: [60, 82, 105]
+      canto: "((150 - s) // 2, (150 - s) // 2)"
+      tipos: [coberto, so_centro]
+      preenchimentos: [cinza, desfoque]
+    controle_quadrado:
+      posicoes:
+        esquerda: "x0 = 0"
+        direita: "x0 = 150 - s"
+      y0: "(150 - s) // 2"
+      sobreposicao_com_central:
+        "60": [0.25, 0.25]
+        "82": [0.5854, 0.5854]
+        "105": [0.7905, 0.7810]
+      preenchimentos: [cinza]
+      tipos: [coberto, so_ele]
+    disco_iris:
+      fator_raio: 1.0
+      tipos: [coberto, so_disco]
+      preenchimentos: [cinza, desfoque]
+      sensibilidade_fator_raio: [0.8, 1.25]
+      sensibilidade_preenchimentos: [cinza]
+      sensibilidade_modelos: [cnn]
+    controle_disco:
+      ver: localizador.controle_disco
+      preenchimentos: [cinza, desfoque]
+      tipos: [coberto, so_disco]
+      media_dos_lados: replica_a_replica
+    contrastes:
+      K1: {a: R_cob_c, b: [RSe_cob_c, RSd_cob_c]}
+      K2: {a: R_cob_d, b: [RSe_cob_d, RSd_cob_d]}
+      K3: {a: R_man_c, b: [RSe_man_c, RSd_man_c]}
+      K4: {a: R_man_d, b: [RSe_man_d, RSd_man_d]}
+      K5: {a: R_man_c, b: [R_cob_c]}
+      K5_08: {a: R08_man_c, b: [R08_cob_c], modelos: [cnn]}
+      K5_125: {a: R125_man_c, b: [R125_cob_c], modelos: [cnn]}
+      auxiliares_por_lado: true
+    contrastes_metricas: [eer, "fnmr@fmr=0.01", eer_mesmo_lado]
+    n_condicoes_cnn: 91
+    resnet50_condicoes: [O00, quadrado_central, disco_iris_fator_1, controle_disco]
+    n_condicoes_resnet50: 25
+    mapa_pupila:
+      preenchimento: cinza
+      linhas_da_grade: [2, 3, 4]
+      passo_px: 10
+      bordas_x_px: [-85, 85]
+      bordas_y_px: [-65, 65]
+      classes: semiabertas_ultima_fechada
+      n_min: 50
+      agregado: entradas_juntas
+  robustez:
+    lado_perturbado: idx_b
+    declaracao_lado: "nos genuinos idx_b e sempre o quadro de indice maior (idx_a < idx_b; image_ids em ordem crescente)"
+    populacao:
+      cnn: bloco_teste
+      resnet50: amostra50
+      cnn_tambem_amostra50_nos_folds: [0, 1]
+    geometria:
+      interpolacao: INTER_LINEAR
+      borda: BORDER_REFLECT_101
+      centro: "((150 - 1) / 2, (112 - 1) / 2) do conteudo"
+      sinal_rotacao: "angulo do OpenCV; positivo = anti-horario na imagem exibida"
+      sinal_translacao: "positiva para a direita e para baixo"
+    rotacao_graus: [-20, -15, -10, -5, 5, 10, 15, 20]
+    translacao_x_px: [-15, -7, 7, 15]
+    translacao_y_px: [-15, -7, 7, 15]
+    escala: [0.80, 0.90, 1.10, 1.25]
+    desfoque_sigma_px: [0.5, 1.0, 2.0, 3.0]
+    ruido_sigma: [0.01, 0.02, 0.05, 0.10]
+    ruido_semente_indices: [5, "<linha_cache>"]
+    ruido_campo: "standard_normal((112, 150), dtype=float32); o mesmo em todos os niveis e modelos"
+    brilho: [-0.20, -0.10, 0.10, 0.20]
+    contraste: [0.6, 0.8, 1.2, 1.5]
+    jpeg_qualidade: [90, 70, 50, 30]
+    jpeg_parametros: "[cv2.IMWRITE_JPEG_QUALITY, q]; imdecode IMREAD_GRAYSCALE"
+    faixa_superior_fracao: [0.10, 0.20, 0.30, 0.40]
+    faixa_superior_linhas: [11, 22, 34, 45]
+    faixa_superior_regra: "floor(f * 112 + 0.5)"
+    faixa_preenchimento: cinza
+    n_condicoes: 44
+    faixas_do_aumento_de_treino:
+      rotacao_max_graus: 10
+      translacao_max_px: 7.5
+      escala: [0.9, 1.1]
+      desfoque_sigma_max_px: 1.0
+      ruido_sigma_max: 0.02
+      brilho_max: 0.10
+      contraste: [0.8, 1.2]
+    leitura_fmr_realizada:
+      "fmr_0.01": {acima: 0.02, abaixo: 0.005}
+      "fmr_0.001": {acima: 0.002, abaixo: 0.0005}
+  geometria:
+    base: interval
+    pares: interval_all
+    fatores_escala: [0.40, 0.50, 0.60]
+    fator_principal: 0.50
+    tamanhos_px_largura_altura:
+      "0.40": [60, 52]
+      "0.50": [75, 66]
+      "0.60": [90, 79]
+    regra_tamanho: "floor(150 f + 0.5) x floor(131 f + 0.5)"
+    deslocamento: "((150 - w) // 2, (150 - h) // 2)"
+    interpolacao: INTER_AREA
+    preenchimento: 255
+    moldura_cinza:
+      condicao: G4
+      fator: 0.50
+      linhas: [19, 130]
+      cinza: media_do_conteudo_reduzido_arredondada
+    fotometria:
+      alvo: imagens_de_treino_do_fold_no_thousand
+      n_imagens_alvo: 14400
+      linhas_alvo: [19, 130]
+      origem: todas_as_imagens_do_interval
+      linhas_origem: [9, 139]
+      ddof: 0
+      acumulacao: float64
+      g6: "G5 arredondada a uint8, depois a reducao de G2"
+    condicoes: [G0, G1, G2, G3, G4, G5, G6, G7, G8, G9, GT]
+    adabn:
+      sobre: {G7: G0, G8: G2, G9: G6}
+      copia: "keras.models.clone_model + set_weights"
+      camadas: [BN1, BN2, BN3, BN4, BN5, BN6, BN7, EmbeddingBN]
+      ordem: topologica_sequencial
+      modo_passadas: training_false
+      estatisticas: imagens_da_propria_condicao
+      variancia: populacional
+      combinacao_entre_lotes: chan
+      acumulacao: float64
+      conversao_final: float32
+      lote: 64
+      referencia_thousand: {condicao: GT, imagens: teste_do_fold, pares: "thousand_test_fold{K}"}
+    medias: [cos_genuino, cos_impostor, cos_impostor_mesmo_lado]
+    descritivas_sem_ic: [norma_embedding_medio, fracao_recuperada]
+    fracao_recuperada_referencia: eer_thousand_integra_cpu_sem_adabn
+  ultima_epoca:
+    executar: true
+    modelos: [cnn]
+    pesos: trainer_state/last.weights.h5
+    carga: "trainer.load_weights, sem otimizador"
+    classes: 1440
+    arcface_escala: 30.0
+    arcface_margem: 0.5
+    limiar_eer_ultima: "history.csv, coluna val_eer_threshold, ultima linha"
+    controle_val_eer: {pares: "thousand_val_fold{K}", n_imagens: 1600, tolerancia: 0.0005}
+  leitura:
+    categorias: [acima, inclui_zero, abaixo]
+    criterio: posicao_do_ic_95
+    redacoes:
+      - "reconhecimento de íris sem segmentação"
+      - "reconhecimento ocular (íris e região periocular) em infravermelho próximo sem segmentação"
+      - "reconhecimento pela imagem do olho inteiro"
+  arredondamento_relatorio:
+    taxas_pct_casas: 2
+    diferencas_pp_casas: 2
+    cossenos_casas: 3
+    normas_casas: 3
+    fracao_recuperada_casas: 2
+  saidas:
+    pasta: results/full/complementar/e1_oclusao
+    artefatos: artifacts/full/complementar/e1_oclusao
+    arquivos:
+      - reproducao_inferencia.csv
+      - localizador.csv
+      - oclusao_condicoes.csv
+      - oclusao_metricas.csv
+      - oclusao_contrastes.csv
+      - oclusao_mapa.csv
+      - oclusao_mapa_pupila.csv
+      - robustez_metricas.csv
+      - geometria_interval.csv
+      - geometria_parametros.json
+      - ultima_epoca.csv
+      - resumo.json
+      - relatorio.md
+      - fig_oclusao_mapa.png
+      - fig_oclusao_mapa_pupila.png
+      - fig_oclusao_quadrados.png
+      - fig_oclusao_regioes.png
+      - fig_robustez_cnn.png
+      - fig_robustez_resnet50.png
+      - fig_geometria_interval.png
+      - fig_ultima_epoca.png
+      - PROCEDENCIA.json
+
+# ---------------------------------------------------------------------------
+# C15 — open-iris: passada diagnóstica das falhas, determinismo da extração e duas variantes de sensibilidade só nas imagens que falharam
+# Especificação: docs/registros/plano_analises_complementares_20261119/C15_openiris_variantes.md
+# ---------------------------------------------------------------------------
+openiris_variantes:
+  bloco: 15
+  rotulo_adicional: "sensibilidade post hoc; o baseline confirmatório continua o open-iris 1.11.2 padrão"
+  etapas:
+    controles:
+      controles: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C15, C16, C17]
+    extrair:
+      controles_antes: [C1, C2, C3, C4, C5, C6, C15, C16]
+      ordem_execucoes: [pad, mc, noqa]
+      condicoes_entre_pad_e_mc: [determinismo_a, conferencia_diagnostico]
+      grava_em_results: [PROCEDENCIA.json]
+      copia_procedencia_para: "extracoes/PROCEDENCIA_extrair.json"
+    analisar:
+      controles_antes: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C14, C15, C16, C17]
+      condicoes_antes_da_fusao: [determinismo_a, determinismo_b, conferencia_diagnostico]
+      controles_depois_da_fusao: [C12, C13]
+      registra_como_entradas: [manifestos, "extracoes/*/codes.npz", "extracoes/pad/diagnostico.csv", "extracoes/*/extract.log", "extracoes/PROCEDENCIA_extrair.json"]
+  pre_condicao:
+    liberacao_do_autor_data_raw: docs/registros/autorizacoes/2026-11-20_autor_escopo_a1.md   # liberação de 20/11/2026 (adendo 6 da seção 7 do plano)
+  bases: [thousand, interval, lamp]
+  ambiente_openiris:
+    interpretador: ".venv-openiris/bin/python"
+    versao_open_iris: "1.11.2"
+    versao_onnxruntime: "1.16.3"
+    pipeline_config_sha256: "3bb0b7715f64a9c2e9058bb6d8a65d14262403ba9233d7fb9b5cc07cfdf96ecf"
+    modelo_segmentacao: "iris_semseg_upp_scse_mobilenetv2.onnx"
+    modelo_segmentacao_sha256: "1228a1c760791749fceeedf9322e24f098aac80234368e1beee156e1e8fa57e7"
+    modelo_so_do_cache_local: true       # hf_hub_download(local_files_only=True); HF_HUB_OFFLINE=1; nunca ensure_segmentation_model
+    impressao_digital_padrao: "24de9c1579ae8b45"
+    openiris_extract_sha256: "525d4d928873368253169d97ee609404194e7154795d4072ec577acc37c3850f"
+    copia_da_extracao_original: "execucoes/2026-11-16_1336_e1_extensao_fold1"
+    contouring_sha256_registrado: "e84282c6f7c64f3a16385a87be017d020d19350cfa2d4228d3e3942a78ab05a8"
+  trabalhador:
+    arquivo: "src/irisauth/experiments/complementar/openiris_variantes_trabalhador.py"
+    importa_irisauth: false
+    carrega_openiris_extract_por_caminho: true
+    threads_fixadas_no_topo: [OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS, MKL_NUM_THREADS]
+    funcoes_reutilizadas: [openiris_info, settings_fingerprint, build_pipeline, _limit_onnx_threads, read_image, empty_record, extract_template, records_to_arrays, save_npz, concatenate_shards]
+    limpa_call_trace_antes_de_cada_imagem: true
+  sistemas:
+    openiris_noqa:
+      indice: 0
+      construcao: "openiris_extract.build_pipeline(ort_threads=1, quality_gates=False)"
+      validadores_desligados: [Pupil2IrisPropertyValidator, OffgazeValidator, OcclusionValidator, IsPupilInsideIrisValidator, SharpnessValidator, IsMaskTooSmallValidator, EyeCentersInsideImageValidator, ExtrapolatedPolygonsInsideImageValidator]
+      filtros_de_contorno: [filter_polygon_areas]
+      alvo: {ok: false, error_kind: [validador]}
+      n_alvo_esperado: {thousand: 17, interval: 3, lamp: 334}
+    openiris_mc:
+      indice: 1
+      construcao: "IRISPipeline(config=yaml.safe_load(pipeline.yaml do pacote) com só vectorization.algorithm.params.contour_filters acrescentado, env=Environment de build_pipeline)"
+      validadores: true
+      filtros_de_contorno: [filter_polygon_areas, manter_maior_poligono]
+      filter_polygon_areas: {rel_tr: 0.03, abs_tr: 0.0}
+      area_do_poligono: "iris.utils.math.area se len > 2, senão 1.0"
+      desempate: primeiro_na_ordem_de_findContours
+      classes: [globo, iris, pupila]
+      alvo: {ok: false, error_type: [VectorizationError], error_stage: [vectorization]}
+      n_alvo_esperado: {thousand: 1539, interval: 0, lamp: 3}
+  extracao:
+    workers: 2
+    ort_threads: 1
+    threads_numericas: 1            # OMP, OPENBLAS, VECLIB, MKL e cv2.setNumThreads
+    contexto_multiprocessamento: spawn
+    isolamento_imagem_a_imagem: false   # queda ou estouro de tempo de trabalhador para a execução
+    nice: 10
+    caffeinate: "-i -m -s"
+    exige_tomada: true
+    shard_size: 200
+    timeout_s: 300
+    error_message_max: 300
+    carga_maxima_1min: 3.0
+    troca_maxima_mb: 1024
+    conferir_content_sha256: true
+    para_em_error_kind: [leitura, infra]
+    log_mc_noqa_sem_contagem_de_falhas: true
+    repeticao_permitida: [interrupcao_com_retomada_por_blocos, falha_de_ambiente_antes_da_primeira_imagem]
+    impressao_digital_campos: [format, open_iris, onnxruntime, pipeline_config_sha256, segmentation_model_sha256, quality_gates, variante, sha256_trabalhador, sha256_openiris_extract]
+    execucoes:
+      pad:  {pipeline: padrao, diagnostico: true,  grupos: [F, P, S], semente_ordem: [15, 3]}
+      mc:   {pipeline: openiris_mc, diagnostico: false, grupos: [alvo_mc, S, F_alg_mc], semente_ordem: [15, 4]}
+      noqa: {pipeline: openiris_noqa, diagnostico: false, grupos: [alvo_noqa, S, F_alg_noqa], semente_ordem: [15, 5]}
+    ordem_antes_da_permutacao: [thousand, interval, lamp]   # depois, linha do manifesto
+    n_imagens_esperado: {pad_maximo: 2593, mc: 2039, noqa: 854}
+  determinismo:
+    bloco_piloto:
+      base: thousand
+      linhas: [0, 200]              # intervalo [início, fim) de codes.npz
+      shard: "artifacts/full/openiris/thousand/shards/shard_000000_000200.npz"
+      bloqueia_fusao: false
+    amostra_com_template:           # sementes = comum.gerador(*semente) = SeedSequence([20261215, *semente])
+      thousand: {por_quadro: 30, quadros: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], linha_minima: 200, semente: [15, 0]}
+      interval: {n: 50, semente: [15, 1]}
+      lamp: {n: 100, semente: [15, 2]}
+      metodo: "Generator.choice(índices candidatos em ordem crescente, k, replace=False)"
+    falhas_fora_do_alvo: {bases: [interval, lamp], ok: false, error_kind: algoritmo, n_esperado: {mc: 47, noqa: 50}}
+    campos_texto_comparados_como_str: [error, error_type, error_stage, error_kind]
+    campos_bytes: [ok, iris_codes, mask_codes]
+    regra_codigos: "ok=True nos dois: bytes iguais; ok=False nos dois: linha inteiramente nula"
+    campos_descritivos: [sharpness, occlusion90, occlusion30, offgaze, pupil_iris_ratio, mask_fraction]
+    nan_nos_descritivos: "NaN e NaN = 0; NaN e número = nan_divergente"
+    condicoes:
+      a: "toda imagem de pad fora de P é idêntica"
+      b: "toda imagem de S e de F_alg(v) é idêntica em mc e em noqa"
+  diagnostico:
+    no_de_origem: segmentation_binarization
+    indice_saida: 0
+    classes:
+      - {nome: globo, atributo: filled_eyeball_mask}
+      - {nome: iris, atributo: filled_iris_mask}
+      - {nome: pupila, atributo: pupil_mask}
+    findcontours: {modo: RETR_TREE, aproximacao: CHAIN_APPROX_SIMPLE, entrada: "mascara.astype(np.uint8)"}
+    veredito_oficial: "pipeline.nodes['vectorization']._find_class_contours"
+    precedencia_classe_parada: [raster, globo, iris, pupila]
+    categorias_n_filtrado: [sem_hierarquia, "0", "1", "2", "3", "4+"]
+    combinacoes: [nenhuma, globo, iris, pupila, globo+iris, globo+pupila, iris+pupila, globo+iris+pupila]
+    grupos_tabelas: {VE: "error_type = VectorizationError em B", outras_falhas: "ok = False e não VE", com_template: "só a amostra S"}
+    faixas_r_estrela: [0.03, 0.10, 0.25, 0.50, 1.00]   # intervalos abertos à esquerda
+    faixa_sem_razao: sem_razao
+    quantis_razao: [25, 50, 75]
+    metodo_quantil: linear
+    mensagens:
+      contagem: "VectorizationError: _find_class_contours: Number of contours must be equal to 1."
+      sem_hierarquia: "VectorizationError: _find_class_contours: No contour hierarchy found at all."
+      iris_vazia: "VectorizationError: Geometry raster verification failed."
+    estagios_sem_mascara: [segmentation, segmentation_binarization, leitura]
+  escores:
+    conjuntos: [thousand_test_fold0, thousand_test_fold1, thousand_test_fold2, thousand_test_fold3, thousand_test_fold4, interval_all, lamp_all]
+    recalcular: so_pares_afetados
+    fonte_b_entre_sensores: fold0      # C16 confere as cinco cópias
+    chunk: 4096
+    block: 128
+    threads_casamento: 2
+    amostra_controle_nao_afetados: 10000
+    semente_amostra_controle: [15, 10]   # + [indice do sistema, posição do conjunto em 'conjuntos']
+    caminho_thousand: "{sistema}/fold{K}/scores_{sistema}_thousand_test_fold{K}.npz"
+    caminho_entre_sensores: "{sistema}/scores_{sistema}_{conjunto}.npz"
+  metricas:
+    sistema_a: cnn
+    sistemas_b: [openiris, openiris_noqa, openiris_mc]
+    fmr_alvos: [0.01, 0.001]
+    metricas: [eer, "fnmr@fmr=0.01", "fnmr@fmr=0.001"]
+    convencao_limiar_fnmr: recalibrado_no_conjunto   # protocolo 8.1, como no E1
+    coluna_cruzamento: crossing                     # chave de summarize_scores / eer_details
+    leituras: [reject, comum, omit]                 # ordem de apresentação
+    leituras_com_ic: [reject, comum]
+    comum_igual_omit_para_b: true                   # A sem NaN (C17); conferido em C14
+    diferenca_bprime_menos_b: pontual_sem_ic
+    n_boot: 1000
+    ci_level: 0.95
+    bootstrap_seed: 20261215
+    n_folds: 5
+    modo_thousand: independent
+    modo_entre_sensores: joint
+    indice_semente_entre_sensores: {interval: 6, lamp: 7}   # em repetition_seeds(20261215, 8)
+    sementes_esperadas: [3224495823, 1751579679, 959147293, 1458860981, 71024565, 2478414784, 2140713566, 3693510407]
+    margem_de_referencia_pp: 1.0      # só para a frase de leitura do EER agregado; não é teste
+    referencias_registradas:
+      thousand: {eer_b_reject: 0.1375, a_menos_b_reject_pp: [-11.74, -12.93, -10.59], a_menos_b_comum_pp: [1.25, 1.04, 1.47], parcela_impossivel: "98,6% a 99,6%"}
+      interval: {eer_b_reject: 0.0160, a_menos_b_reject_pp: [15.34, 12.86, 17.44], a_menos_b_comum_pp: null, parcela_impossivel: "100,0%"}
+      lamp: {eer_b_reject: 0.0320, a_menos_b_reject_pp: [2.74, 1.35, 3.98], a_menos_b_comum_pp: null, parcela_impossivel: "99,4%"}
+  pares_recuperados:
+    pontos: [eer, "fmr=0.001"]
+    curva_do_limiar: {bprime: omit, a: propria}      # A sem NaN: reject = omit
+    estratos_genuinos: [G0, G1, G2]
+    estratos_impostores: [I0, I1, I2]
+    bprime_relatado_em: [G0, G1, I0, I1]
+    agregado: {thousand: soma_das_contagens_dos_folds, entre_sensores: "B′ uma vez; A por fold e média das cinco taxas"}
+    n_olhos: "classes (indivíduo, olho) distintas em pelo menos um lado dos pares do estrato"
+  controles:
+    tolerancia_contagens: 0
+    tolerancia_taxas: 1.0e-12
+    lista: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17]
+    failures_csv_leitura: "csv.DictReader(newline='')"
+  relatorio:
+    casas_porcentagem: 2
+    casas_pontos_percentuais: 2
+    palavras_proibidas: ["não inferior", "superior", "inferior", "melhor", "pior", "demonstra", "confirma", "refuta", "justo", "legítimo", "robusto", "útil", "quase todas", "maioria"]
+    intervalo_escrito_como: "[L; U]"
+  saidas:
+    resultados:
+      - alvos.csv
+      - determinismo.csv
+      - determinismo_resumo.csv
+      - diagnostico_contornos.csv
+      - diagnostico_contagens.csv
+      - diagnostico_razoes.csv
+      - diagnostico_por_quadro.csv
+      - recuperacao.csv
+      - recuperacao_motivos.csv
+      - recuperacao_por_quadro.csv
+      - recuperacao_por_razao.csv
+      - falhas_por_conjunto.csv
+      - metricas.csv
+      - bootstrap.csv
+      - pares_recuperados.csv
+      - fte_por_quadro.png
+      - resumo.json
+      - relatorio.md
+      - PROCEDENCIA.json
+    artefatos:
+      manifestos: "manifestos/{pad,mc,noqa}.csv"
+      extracoes: "extracoes/{pad,mc,noqa}/"
+      procedencia_extrair: "extracoes/PROCEDENCIA_extrair.json"
+      codigos_fundidos: "{openiris_noqa,openiris_mc}/{thousand,interval,lamp}/codes.npz"
+      escores: "{openiris_noqa,openiris_mc}/fold{K}/ e {openiris_noqa,openiris_mc}/"
+  # Acrescentado em 20/11/2026, na implementação do bloco e antes de qualquer execução dele: valores que o texto da
+  # especificação fixa na seção "Controles de regressão" e que não estavam acima. São conferidos como controles
+  # literais, além da comparação com os arquivos publicados. Nenhum valor existente mudou.
+  valores_fixados_nos_controles:
+    c1_falhas_openiris_linhas: [2, 21]                 # C1: linhas de results/full/baseline/falhas_openiris.csv
+    c1_c2_falhas_por_base: {thousand: 1556, interval: 25, lamp: 362}   # C1 e C2
+    c5_codes_sha256_prefixo: {thousand: "801ad9e462e6", interval: "3092d8929786", lamp: "d288f997324d"}   # C5
+    c7_exemplos:                                       # C7: linhas de results/full/e1/csv/metricas_por_fold.csv (EER de B)
+      - {linha: 10, pairset: thousand_test_fold0, fold: 0, leitura: reject, eer: 0.1255209201533589}
+      - {linha: 14, pairset: thousand_test_fold0, fold: 0, leitura: omit, eer: 0.005012690355329949}
+      - {linha: 90, pairset: interval_all, fold: 0, leitura: reject, eer: 0.01600985221674877}
+      - {linha: 94, pairset: interval_all, fold: 0, leitura: omit, eer: 0.0}
+      - {linha: 170, pairset: lamp_all, fold: 0, leitura: reject, eer: 0.03197465543144556}
+      - {linha: 174, pairset: lamp_all, fold: 0, leitura: omit, eer: 0.0011671366696800831}
+    c8_openiris:                                       # C8: linhas openiris de results/full/e1/csv/falhas_extracao.csv
+      por_conjunto:
+        thousand_test_fold0: {n_images_without_template: 285, n_genuine_not_compared: 2237}
+        thousand_test_fold1: {n_images_without_template: 360, n_genuine_not_compared: 2839}
+        thousand_test_fold2: {n_images_without_template: 274, n_genuine_not_compared: 2188}
+        thousand_test_fold3: {n_images_without_template: 324, n_genuine_not_compared: 2578}
+        thousand_test_fold4: {n_images_without_template: 313, n_genuine_not_compared: 2425}
+        interval_all: {n_images_without_template: 25, n_genuine_not_compared: 143}
+        lamp_all: {n_images_without_template: 362, n_genuine_not_compared: 4864}
+    c10_exemplos:                                      # C10: A − B no EER agregado (results/full/e1/csv/bootstrap.csv)
+      - {linha: 430, base: thousand, leitura: reject, estimate: -0.11736812605050659, ci_low: -0.1292659903271762, ci_high: -0.10593960669979519}
+      - {linha: 452, base: thousand, leitura: comum, estimate: 0.012480447788177078, ci_low: 0.010430982884576704, ci_high: 0.014650676034333359}
+      - {linha: 490, base: interval, leitura: reject, estimate: 0.15337583470667265, ci_low: 0.12864190899310027, ci_high: 0.17440284544697732}
+      - {linha: 502, base: lamp, leitura: reject, estimate: 0.02736645164282448, ci_low: 0.013522833628870445, ci_high: 0.03983615180118657}
+    c11_fold0_share_of_fnmr: 0.9902611775121736        # C11: parcela no Fold 1 (results/full/e1/e1_summary.json)
+

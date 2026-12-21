@@ -1,0 +1,7 @@
+# Perfil de FUMAÇA da extensão de 20/11/2026 (dados SINTÉTICOS): só verifica o encanamento.
+# É o perfil de fumaça com os resultados em results/smoke/a1, como configs/a1.yaml faz com o completo.
+# Os números produzidos aqui NÃO são resultado.
+_base_: smoke.yaml
+
+paths:
+  results: results/smoke/a1
