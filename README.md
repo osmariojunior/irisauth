@@ -157,7 +157,8 @@ tests/              testes (pytest)
 
 As imagens do **CASIA-IrisV4** são liberadas para pesquisa e ensino e **não podem ser
 redistribuídas**: este repositório não contém nenhuma imagem de olho, nem manifestos, partições,
-pares, vetores ou resultados derivados delas.
+pares, vetores, escores ou resultados por imagem. Os arquivos de parâmetros das análises post hoc trazem
+alguns valores agregados da pesquisa (médias e taxas), usados só como controle de regressão.
 Cada usuário obtém a base diretamente do CASIA e reconhece a fonte nas publicações (ver
 [`data/README.md`](data/README.md)). O perfil `smoke` usa desenhos procedurais gerados pelo
 próprio código, marcados como sintéticos.

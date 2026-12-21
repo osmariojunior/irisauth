@@ -39,6 +39,7 @@ As variantes de treino ficam em `configs/variants/a1/`. O comando de cada módul
 ## O que não está aqui
 
 - **Imagens e dados derivados delas**: nenhuma imagem, lista de arquivos, vetor, escore ou tabela por imagem.
+  Os arquivos de parâmetros trazem valores agregados da pesquisa, usados como controle de regressão.
   As bases têm de ser obtidas com os responsáveis por elas.
 - **Código e pesos de terceiros**: HDBIF, ArcIris e OSIRIS não são redistribuídos. Os módulos
   `x07_casador_hdbif` e `x08_casador_osiris` são implementações próprias, em numpy, das regras de
